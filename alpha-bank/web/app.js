@@ -14,7 +14,7 @@ function saveSession() {
   try {
     sessionStorage.setItem(sessionKey, JSON.stringify({
       process, scenario: result.scenario, mode, tab, stepId, selected: [...selected],
-      variant: variant && {label: variant.label, scenario: variant.scenario}
+      variant: variant && {label: variant.label, scenario: variant.scenario}, pilot: optimization.snapshot()
     }));
     $("storage-warning").hidden = true;
   } catch {
@@ -71,6 +71,19 @@ const optimization = initOptimization(api, selected => {
   showTab("findings");
   $("apply-selected").focus();
   saveSession();
+}, plan => {
+  if (!replaceOK()) return;
+  run(async () => {
+    const scenario = {...plan.scenario, comparison_context: state.result.scenario.comparison_context || {}};
+    const result = await api("compare", {process: state.process, scenario});
+    state.result = result;
+    state.mode = "to_be";
+    state.selected = new Set(plan.selected.map(m => JSON.stringify([m.step_id, m.technology])));
+    showTab("compare");
+    renderFindings();
+    renderResult();
+    setStatus("Пилот открыт. Допущения сохранены в сценарии.");
+  });
 });
 
 function showTab(tab) {
@@ -158,7 +171,7 @@ async function loadProcess(raw, saved = {}) {
   $("findings-count").textContent = data.report.findings.length;
   $("reference").hidden = !state.exampleScenario;
   renderExamples(data.examples, data.current_example);
-  optimization.reset(p, data.report);
+  optimization.reset(p, data.report, saved.pilot);
   showTab(["map", "findings", "compare", "optimize"].includes(saved.tab) ? saved.tab : "map");
   renderFindings();
   renderResult();

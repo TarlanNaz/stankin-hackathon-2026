@@ -267,6 +267,22 @@ legend { font-size: 14px; font-weight: 600 }
 .pilot-stages li { display: flex; justify-content: space-between; gap: 8px 20px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px }
 .pilot-stages strong, .checks-head h3 { overflow-wrap: anywhere }
 .pilot-stages li > span { flex-shrink: 0; color: var(--muted); font-variant-numeric: tabular-nums }
+.risk-settings { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px }
+.risk-settings summary { cursor: pointer; font-size: 14px; font-weight: 650 }
+.risk-settings summary span { display: inline-flex; gap: 7px; align-items: center }
+.risk-settings .muted, #queue-output .muted { font-size: 13px; margin: 10px 0 }
+.queue-row { border: 0; padding: 0; margin: 12px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.queue-row legend { font-size: 13px; font-weight: 650 }
+.queue-row label { font-size: 12px; color: var(--muted); margin: 5px 0 }
+.queue-row input { min-width: 0 }
+.pilot-range { font-size: 14px; font-weight: 600 }
+.pilot-threshold { padding: 8px 12px; border-left: 3px solid var(--accent); background: #f6f4fb; font-size: 14px; margin: 10px 0 14px }
+.queue-table-wrap { overflow-x: auto }
+.queue-table { width: 100%; font-variant-numeric: tabular-nums }
+.queue-table caption { color: var(--muted); text-align: left; font-size: 12px; padding: 6px 0 }
+.queue-table th:first-child { text-align: left }
+.queue-table td, .queue-table th:not(:first-child) { text-align: right }
+#queue-output h3 { margin: 12px 0 3px }
 .checks-panel { margin-top: 16px }
 .checks-panel summary, .checks-panel summary > span, .checks-head { display: flex; align-items: center; gap: 9px }
 .checks-panel summary { justify-content: space-between; font-weight: 650; color: var(--ink); font-size: 17px }

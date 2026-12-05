@@ -181,6 +181,67 @@ async function checkOptimization(page) {
   assert.equal(await ui("checks-output").isVisible(), false);
 }
 
+async function checkQueuePilot(page) {
+  const ui = id => page.locator("#" + id);
+  const tab = name => page.locator('[data-tab="' + name + '"]').click();
+  const text = (id, value) => ui(id).filter({hasText: value}).waitFor();
+  const bound = name => ui("queue-bounds").locator('[data-step-id="s4"][data-bound="' + name + '"]');
+  await ui("process-file").setInputFiles(example("P002"));
+  await text("process-id", "P002");
+  await tab("compare");
+  await ui("volume").fill("75");
+  await ui("context-form").locator('[type="submit"]').click();
+  await page.waitForFunction(() => JSON.parse(sessionStorage.getItem("fivedegrees.process.v1")).scenario.comparison_context?.monthly_volume === 75);
+  await tab("optimize");
+  await text("pilot-gain", /^96$/);
+  await text("pilot-threshold", "3,75%");
+  await ui("pilot-risk").locator("summary").click();
+  await ui("queue-failures").fill("1");
+  await text("pilot-gain", /^18$/);
+  await bound("low").fill("30");
+  await text("pilot-gain", /^30$/);
+  await text("pilot-range", "96");
+  assert.equal(await ui("pilot-choose").isVisible(), false);
+  await ui("pilot-open").click();
+  await text("scenario-name", "Пилот с учётом риска");
+  assert.equal(await ui("volume").inputValue(), "75");
+  const scenario = await page.evaluate(() => JSON.parse(sessionStorage.getItem("fivedegrees.process.v1")).scenario);
+  assert.equal(scenario.step_overrides[0].waiting_min, 450);
+  assert.equal(scenario.comparison_context.monthly_volume, 75);
+  await ui("scenario-file").setInputFiles({name: "pilot.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(scenario))});
+  await tab("optimize");
+  await page.reload();
+  await tab("optimize");
+  await text("pilot-gain", /^30$/);
+  await ui("pilot-risk").locator("summary").click();
+  assert.equal(await bound("low").inputValue(), "30");
+  await ui("queue-evidence").locator("summary").click();
+  await ui("queue-example").click();
+  await text("queue-source", "Учебный журнал P002");
+  assert.deepEqual(await ui("queue-values").locator("td").allTextContents(), ["3", "480", "468", "12", "14"]);
+  await ui("queue-adopt").click();
+  await text("queue-status", "минимум превышает");
+  assert.equal(await bound("high").inputValue(), "");
+  await bound("low").fill("");
+  await ui("queue-failures").fill("0");
+  await text("pilot-gain", /^96$/);
+  await ui("queue-adopt").click();
+  await text("pilot-gain", /^18$/);
+  assert.equal(await bound("high").inputValue(), "12");
+  await ui("queue-file").setInputFiles({name: "foreign.json", mimeType: "application/json", buffer: Buffer.from('{"process_id":"P001"}')});
+  await text("queue-status", "открытому process_id");
+  assert.equal(await ui("queue-output").isVisible(), false);
+  await bound("low").fill("20");
+  await text("pilot-feedback", "Проверьте границы");
+  assert.equal(await ui("pilot-output").isVisible(), false);
+  await ui("process-file").setInputFiles(example("P003"));
+  await text("process-id", "P003");
+  await tab("optimize");
+  await text("pilot-gain", /^0$/);
+  assert.equal(await ui("pilot-risk").isVisible(), false);
+  assert.equal(await ui("queue-example").getAttribute("hidden"), "");
+}
+
 (async () => {
   const browser = await firefox.launch();
   try {
@@ -191,6 +252,7 @@ async function checkOptimization(page) {
     page.on("pageerror", error => errors.push(error.message));
     await check(page);
     await checkOptimization(page);
+    await checkQueuePilot(page);
     assert.deepEqual(errors, []);
     console.log("Browser checks passed");
   } finally {

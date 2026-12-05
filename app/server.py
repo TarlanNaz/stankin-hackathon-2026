@@ -30,7 +30,7 @@ EXAMPLE_CATALOG = [
     for file, process in EXAMPLE_PROCESSES.items()
 ]
 ASSETS = {"/": WEB / "index.html", **{"/" + name: WEB / name for name in
-          ("app.css", "app.js", "views.js", "editor.js", "dom.js", "optimization.js")}}
+          ("app.css", "app.js", "views.js", "editor.js", "dom.js", "optimization.js", "pilot-queues.js")}}
 ASSETS.update({"/examples/" + p.name: p for p in EXAMPLES.glob("*.json")})
 ASSETS["/demo/check-outcomes.json"] = ROOT / "demo" / "check-outcomes.json"
 ASSETS["/demo/queue-events-P002.json"] = ROOT / "demo" / "queue-events-P002.json"
