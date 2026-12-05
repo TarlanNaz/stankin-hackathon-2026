@@ -89,6 +89,15 @@
           <div class="cycle-summary"><h3>Цикл заявки</h3><div id="cycle-bars"></div></div>
           <table><caption class="sr">Показатели на единых условиях</caption><thead><tr><th>Показатель</th><th>As-Is</th><th>To-Be</th><th>Сокращение</th></tr></thead><tbody id="metrics"></tbody></table>
           <p class="footnote">Оценка учитывает только стоимость активной работы. Внедрение и сопровождение рассчитываются отдельно.</p>
+          <details id="contributions" class="contributions" hidden>
+            <summary><span data-icon="layers">Вклад этапов</span><strong id="cycle-gain"></strong><i data-icon="chevron" aria-hidden="true"></i></summary>
+            <table>
+              <caption>Сэкономленные минуты на заявку. Минус означает рост времени. Выберите этап, чтобы увидеть его параметры.</caption>
+              <thead><tr><th scope="col">Этап</th><th scope="col">Работа</th><th scope="col">Ожидание</th><th scope="col">Цикл</th></tr></thead>
+              <tbody id="contribution-values"></tbody>
+              <tfoot id="contribution-total"></tfoot>
+            </table>
+          </details>
           <section id="sensitivity" class="sensitivity" hidden>
             <label for="realized">Доля сокращения очереди на пилоте</label>
             <div class="range-control"><input type="range" id="realized" min="0" max="100" step="5" value="50"><output id="share" for="realized"></output></div>

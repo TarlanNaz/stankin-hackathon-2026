@@ -79,7 +79,15 @@ function renderMap() {
 }
 
 function renderResult() {
-  drawComparison(state.process, state.result);
+  drawComparison(state.process, state.result, id => {
+    state.stepId = id;
+    state.mode = "to_be";
+    showTab("map");
+    renderMap();
+    $("inspector").focus({preventScroll: true});
+    $("inspector").scrollIntoView({block: "nearest"});
+    saveSession();
+  });
   drawVariant(state.variant, state.result.to_be);
   renderMap();
   saveSession();
@@ -113,6 +121,7 @@ async function loadProcess(raw, saved = {}) {
       if (error.status !== 400 && error.status !== 413) throw error;
     }
   }
+  $("contributions").open = false;
   $("variant-panel").open = Boolean(variant);
   $("variant-label").value = "";
   const steps = data.process.steps;
@@ -304,6 +313,7 @@ $("export").onclick = () => {
   link.href = url;
   link.download = (state.process.process_id + "-" + s.scenario_id).replace(/[^\p{L}\p{N}_.-]/gu, "_") + ".json";
   link.click();
+  $("status").textContent = "JSON сценария подготовлен к скачиванию.";
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 };
 $("pin-variant").onclick = () => {

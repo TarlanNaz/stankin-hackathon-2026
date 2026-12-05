@@ -194,7 +194,48 @@ export function drawFindings(process, report, selected, onSelection) {
   }
 }
 
-export function drawComparison(process, result) {
+function signedMinutes(value) {
+  if (!value) return "0";
+  const displayed = number(Math.abs(value));
+  return (value > 0 ? "+" : "−") + (displayed === "0" ? "<0,01" : displayed);
+}
+
+function drawContributions(process, result, inspect) {
+  const panel = $("contributions");
+  const rows = result.steps.map((step, index) => {
+    const original = process.steps[index];
+    const work = original.processing_min - step.processing_min;
+    const wait = original.waiting_min - step.waiting_min;
+    return {step, work, wait, cycle: work + wait};
+  }).filter(row => row.work !== 0 || row.wait !== 0);
+  panel.hidden = !rows.length;
+  if (panel.hidden) {
+    panel.open = false;
+    return;
+  }
+  rows.sort((a, b) => Math.abs(b.cycle) - Math.abs(a.cycle));
+  const total = result.delta;
+  $("cycle-gain").textContent = signedMinutes(total.cycle_saved_per_case_min) + " мин";
+  const cells = values => values.map(value => element("td", signedMinutes(value), value > 0 ? "good" : value < 0 ? "bad" : ""));
+  $("contribution-values").replaceChildren(...rows.map(({step, work, wait, cycle}) => {
+    const row = element("tr"), name = element("th");
+    name.scope = "row";
+    const link = element("button", step.name, "step-link");
+    link.type = "button";
+    link.dataset.step = step.step_id;
+    link.append(icon("arrow"));
+    link.onclick = () => inspect(step.step_id);
+    name.append(link);
+    row.append(name, ...cells([work, wait, cycle]));
+    return row;
+  }));
+  const footer = element("tr");
+  footer.append(element("th", "Весь процесс"), ...cells([total.active_saved_per_case_min,
+    result.as_is.waiting_minutes - result.to_be.waiting_minutes, total.cycle_saved_per_case_min]));
+  $("contribution-total").replaceChildren(footer);
+}
+
+export function drawComparison(process, result, inspect) {
   const {scenario, as_is: before, to_be: after, context, delta} = result;
   $("scenario-name").textContent = scenario.name;
   $("scenario-detail").textContent = scenario.note || ("Этапов с заданными параметрами: " + scenario.step_overrides.length + " из " + process.steps.length + ".");
@@ -232,6 +273,7 @@ export function drawComparison(process, result) {
       element("td", change, diff > 0 ? "good" : diff < 0 ? "bad" : ""));
     body.append(row);
   }
+  drawContributions(process, result, inspect);
   const hasContext = Object.keys(scenario.comparison_context || {}).length > 0;
   $("context-source").textContent = hasContext ? "Сценарные значения для As-Is и To-Be." : "Исходные значения для As-Is и To-Be.";
   $("volume").value = context.monthly_volume;

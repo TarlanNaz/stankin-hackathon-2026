@@ -193,6 +193,19 @@ details p { margin: 7px 0; max-width: 80ch }
 .cycle-track { display: flex; height: 7px; background: #f0eef3; border-radius: 5px; overflow: hidden }
 .cycle-track span { background: #8d8899; border-radius: inherit }
 .cycle-row + .cycle-row .cycle-track span { background: var(--work) }
+.contributions { margin-top: 16px; border-block: 1px solid var(--line) }
+.contributions summary { display: flex; align-items: center; gap: 9px; padding: 11px 1px; color: var(--ink); font-size: 15px; font-weight: 600; list-style: none }
+.contributions summary::-webkit-details-marker { display: none }
+.contributions summary > span, .contributions summary > i { display: inline-flex; align-items: center; gap: 7px }
+.contributions summary > span .icon { color: var(--accent) }
+.contributions summary strong { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums }
+.contributions summary > i { color: var(--muted) }
+.contributions[open] summary > i { transform: rotate(180deg) }
+.contributions caption { padding: 0 0 8px; text-align: left; color: var(--muted); font-size: 12px }
+.contributions tfoot th, .contributions tfoot td { font-weight: 650; border-bottom: 0 }
+.step-link { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 0; text-align: left; font-weight: 500; color: var(--accent); background: transparent; border: 0; overflow-wrap: anywhere }
+.step-link .icon { align-self: center; width: 14px; height: 14px }
+.step-link:hover:not(:disabled) { background: transparent; text-decoration: underline }
 .sensitivity label { font-weight: 600 }
 .comparison-aside { display: grid; gap: 12px; min-width: 0 }
 .variant-panel summary { font-size: 15px; font-weight: 600 }
@@ -272,6 +285,8 @@ legend { font-size: 14px; font-weight: 600 }
   .stage .bar-track { grid-column: 2; grid-row: 2; height: 4px; margin-block: 1px }
   .stage-nums { grid-column: 3; grid-row: 1 / 3 }
   th, td { padding: 7px 3px; font-size: 12px }
+  .step-link { font-size: 12px } .step-link .icon { display: none }
+  .screening-table small { font-size: 11px }
   .edit-grid { grid-template-columns: 1fr; gap: 0 }
   dialog { padding: 15px }
 }

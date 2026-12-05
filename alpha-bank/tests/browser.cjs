@@ -38,6 +38,15 @@ async function check(page) {
   await ui("reference").click();
   await waitText(ui("effect"), /520\s*000/);
   await waitText(ui("cycle-bars"), "248 мин");
+  await ui("contributions").locator("summary").click();
+  assert.deepEqual(await ui("contribution-total").locator("td").allTextContents(), ["+26", "+39", "+65"]);
+  const documents = ui("contribution-values").locator("tr").first();
+  assert.deepEqual(await documents.locator("td").allTextContents(), ["+10", "+15", "+25"]);
+  await documents.getByRole("button").click();
+  await waitText(ui("inspector"), "Проверка комплекта документов");
+  await waitText(ui("inspector"), "Было 18 мин");
+  assert.equal(await page.locator('[data-mode="to_be"]').getAttribute("aria-pressed"), "true");
+  await tab("compare");
   await ui("realized").focus();
   await ui("realized").press("Home");
   await waitText(ui("stress-result"), "287 мин");
@@ -96,6 +105,24 @@ async function check(page) {
   await waitText(waiting, "3 мин");
   await waitText(waiting, "Ответственный контроль исключений");
   await waitText(waiting, "15 мин и 20%");
+
+  await ui("process-file").setInputFiles(example("P001"));
+  await waitText(ui("process-id"), "P001");
+  await tab("compare");
+  assert.equal(await ui("contributions").isVisible(), false);
+  const offset = {scenario_id: "offset", process_id: "P001", name: "Перенос времени", step_overrides: [{
+    step_id: "s1", technology: "none", rationale: "Проверка вклада при неизменном цикле.",
+    processing_min: 6, waiting_min: 14, processing_assumption: "На ввод нужно две минуты меньше.",
+    waiting_assumption: "Обработка начинается на две минуты позже."
+  }]};
+  await ui("scenario-file").setInputFiles({name: "offset.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(offset))});
+  await waitText(ui("scenario-name"), offset.name);
+  await ui("contributions").locator("summary").click();
+  assert.deepEqual(await ui("contribution-values").locator("td").allTextContents(), ["+2", "−2", "0"]);
+  await ui("reset").click();
+  await waitText(ui("scenario-name"), "Рабочий сценарий");
+  assert.equal(await ui("contributions").isVisible(), false);
 }
 
 (async () => {
