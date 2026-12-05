@@ -1,4 +1,4 @@
-import {$, addIcons} from "./dom.js";
+import {$, addIcons, element, icon, number} from "./dom.js";
 import {drawMap, drawFindings, drawComparison, drawVariant, preparePrintReport} from "./views.js";
 import {editStep} from "./editor.js";
 
@@ -41,11 +41,18 @@ async function exampleFile(name) {
   return response.text();
 }
 
+let statusTimer;
+function setStatus(message) {
+  clearTimeout(statusTimer);
+  $("status").textContent = message;
+  if (message) statusTimer = setTimeout(() => { $("status").textContent = ""; }, 5500);
+}
+
 async function run(action) {
   if (busy) return;
   busy = true;
   $("error").hidden = true;
-  $("status").textContent = "";
+  setStatus("");
   try {
     await action();
   } catch (error) {
@@ -79,7 +86,15 @@ function renderMap() {
 }
 
 function renderResult() {
-  drawComparison(state.process, state.result);
+  drawComparison(state.process, state.result, id => {
+    state.stepId = id;
+    state.mode = "to_be";
+    showTab("map");
+    renderMap();
+    $("inspector").focus({preventScroll: true});
+    $("inspector").scrollIntoView({block: "nearest"});
+    saveSession();
+  });
   drawVariant(state.variant, state.result.to_be);
   renderMap();
   saveSession();
@@ -94,7 +109,7 @@ function updateSelection() {
 }
 
 function renderFindings() {
-  drawFindings(state.report, state.selected, (key, checked) => {
+  drawFindings(state.process, state.report, state.selected, (key, checked) => {
     if (checked) state.selected.add(key);
     else state.selected.delete(key);
     updateSelection();
@@ -113,6 +128,7 @@ async function loadProcess(raw, saved = {}) {
       if (error.status !== 400 && error.status !== 413) throw error;
     }
   }
+  $("contributions").open = false;
   $("variant-panel").open = Boolean(variant);
   $("variant-label").value = "";
   const steps = data.process.steps;
@@ -131,6 +147,7 @@ async function loadProcess(raw, saved = {}) {
   $("size").textContent = "Этапов: " + p.steps.length + " · Связей: " + p.steps.reduce((n, s) => n + s.next_steps.length, 0);
   $("findings-count").textContent = data.report.findings.length;
   $("reference").hidden = !state.exampleScenario;
+  renderExamples(data.examples, data.current_example);
   showTab(["map", "findings", "compare"].includes(saved.tab) ? saved.tab : "map");
   renderFindings();
   renderResult();
@@ -158,7 +175,7 @@ function openEditor(id) {
     await recalculate({...current, step_overrides: overrides});
     state.mode = "to_be";
     renderMap();
-    $("status").textContent = edit ? "Параметры этапа сохранены." : "Исходные параметры этапа восстановлены.";
+    setStatus(edit ? "Параметры этапа сохранены." : "Исходные параметры этапа восстановлены.");
   });
 }
 
@@ -168,11 +185,66 @@ document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
   state.mode = b.dataset.mode;
   renderMap();
 });
-$("example").onchange = e => {
-  const id = e.target.value;
-  e.target.value = "";
-  if (id && replaceOK()) run(async () => loadProcess(await exampleFile(id)));
-};
+function renderExamples(examples, current) {
+  $("sample-options").replaceChildren(...examples.map(sample => {
+    const row = element("button", undefined, "sample-option");
+    row.type = "button";
+    row.dataset.sample = sample.file;
+    const label = element("span", undefined, "sample-label");
+    label.append(element("strong", sample.name), element("small", `Этапов — ${sample.step_count} · Цикл ${number(sample.cycle_minutes)} мин`));
+    row.append(element("span", sample.id, "sample-code"), label);
+    if (sample.file === current) {
+      row.setAttribute("aria-current", "true");
+      row.append(icon("check"));
+    }
+    row.onclick = () => {
+      closeExamples(true);
+      if (replaceOK()) run(async () => loadProcess(await exampleFile(sample.file)));
+    };
+    return row;
+  }));
+  $("example").disabled = examples.length === 0;
+}
+
+function closeExamples(returnFocus = false) {
+  $("sample-menu").hidden = true;
+  $("example").setAttribute("aria-expanded", "false");
+  if (returnFocus) $("example").focus({preventScroll: true});
+}
+
+function openExamples() {
+  $("sample-menu").hidden = false;
+  $("example").setAttribute("aria-expanded", "true");
+  const options = $("sample-options");
+  (options.querySelector('[aria-current="true"]') || options.firstElementChild)?.focus({preventScroll: true});
+}
+
+$("example").onclick = () => $("sample-menu").hidden ? openExamples() : closeExamples(true);
+$("sample-picker").addEventListener("keydown", event => {
+  if (event.key === "Escape" && !$("sample-menu").hidden) {
+    event.preventDefault();
+    closeExamples(true);
+    return;
+  }
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  if ($("sample-menu").hidden) {
+    openExamples();
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") return;
+  }
+  const options = Array.from($("sample-options").children);
+  const index = options.indexOf(document.activeElement);
+  if (!options.length) return;
+  if (event.key === "Home") options[0].focus();
+  else if (event.key === "End") options[options.length - 1].focus();
+  else options[(index + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length].focus();
+});
+$("sample-picker").addEventListener("focusout", event => {
+  if (!$("sample-picker").contains(event.relatedTarget)) closeExamples();
+});
+document.addEventListener("pointerdown", event => {
+  if (!$("sample-menu").hidden && !$("sample-picker").contains(event.target)) closeExamples();
+});
 
 function upload(trigger, field, onFile) {
   $(trigger).onclick = () => $(field).click();
@@ -190,12 +262,12 @@ function upload(trigger, field, onFile) {
 upload("open-process", "process-file", loadProcess);
 upload("open-scenario", "scenario-file", async raw => {
   await recalculate(raw);
-  $("status").textContent = "Сценарий загружен.";
+  setStatus("Сценарий загружен.");
 });
 $("reference").onclick = () => {
   if (replaceOK()) run(async () => {
     await recalculate(await exampleFile(state.exampleScenario));
-    $("status").textContent = "Применены учебные допущения организаторов.";
+    setStatus("Применены учебные допущения организаторов.");
   });
 };
 $("reset").onclick = () => {
@@ -203,7 +275,7 @@ $("reset").onclick = () => {
     await recalculate(null);
     state.selected.clear();
     renderFindings();
-    $("status").textContent = "Восстановлены исходные времена, объём и ставка.";
+    setStatus("Восстановлены исходные времена, объём и ставка.");
   });
 };
 $("context-form").onsubmit = e => {
@@ -212,14 +284,14 @@ $("context-form").onsubmit = e => {
     await recalculate({...state.result.scenario, comparison_context: {
       monthly_volume: $("volume").valueAsNumber, hourly_cost_rub: $("rate").valueAsNumber
     }});
-    $("status").textContent = "Обе колонки пересчитаны.";
+    setStatus("Обе колонки пересчитаны.");
   });
 };
 $("reset-context").onclick = () => run(async () => {
   const scenario = {...state.result.scenario};
   delete scenario.comparison_context;
   await recalculate(scenario);
-  $("status").textContent = "Исходные объём и ставка восстановлены.";
+  setStatus("Исходные объём и ставка восстановлены.");
 });
 $("select-all").onclick = () => {
   const all = state.report.findings.flatMap(f => f.measures.map(m => JSON.stringify([f.step_id, m.technology])));
@@ -238,7 +310,7 @@ $("apply-selected").onclick = () => {
     state.mode = "to_be";
     renderResult();
     showTab("compare");
-    $("status").textContent = "Сценарий собран из выбранных мер.";
+    setStatus("Сценарий собран из выбранных мер.");
   });
 };
 $("export").onclick = () => {
@@ -248,6 +320,7 @@ $("export").onclick = () => {
   link.href = url;
   link.download = (state.process.process_id + "-" + s.scenario_id).replace(/[^\p{L}\p{N}_.-]/gu, "_") + ".json";
   link.click();
+  setStatus("JSON сценария подготовлен к скачиванию.");
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 };
 $("pin-variant").onclick = () => {

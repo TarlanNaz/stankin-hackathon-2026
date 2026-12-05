@@ -183,7 +183,51 @@ class IntegrationEdges(unittest.TestCase):
         process = fixture("P001")
         self.assertEqual(dispatch("/api/open", {"process": process})["example_scenario"], "scenario_P001_to_be")
         process["steps"][0]["processing_min"] += 1
-        self.assertIsNone(dispatch("/api/open", {"process": process})["example_scenario"])
+        custom = dispatch("/api/open", {"process": process})
+        self.assertIsNone(custom["example_scenario"])
+        self.assertIsNone(custom["current_example"])
+
+    def test_example_catalog_tracks_the_input_files(self):
+        for name in ("P001", "P002", "P003"):
+            sample = fixture(name)
+            opened = dispatch("/api/open", {"process": sample})
+            self.assertEqual(opened["current_example"], name)
+            entry = next(item for item in opened["examples"] if item["file"] == name)
+            self.assertEqual(entry["name"], sample["name"])
+            self.assertEqual(entry["step_count"], len(sample["steps"]))
+            self.assertEqual(entry["cycle_minutes"], opened["comparison"]["as_is"]["cycle_minutes"])
+
+    def test_new_fractional_process_survives_scenario_round_trip(self):
+        rows = [
+            ("register", "Регистрация возврата", "Оператор", "data_entry", 5.5, 3, "allow"),
+            ("verify", "Проверка обращения", "Специалист", "document_analysis", 12.5, 9.25, "human_review"),
+            ("sign", "Подтверждение возврата", "Руководитель", "approval", 8, 32.75, "manual_only"),
+            ("notice", "Уведомление", "Сервис", "notification", 2, 1, "allow"),
+        ]
+        steps = [{"step_id": sid, "name": name, "role": role, "action_type": action, "processing_min": work,
+                  "waiting_min": wait, "automation_policy": policy,
+                  "next_steps": [rows[i + 1][0]] if i + 1 < len(rows) else []}
+                 for i, (sid, name, role, action, work, wait, policy) in enumerate(rows)]
+        process = {"process_id": "AUDIT-64", "name": "Возврат по договору", "monthly_volume": 720,
+                   "hourly_cost_rub": 900, "steps": steps}
+        opened = dispatch("/api/open", {"process": json.dumps(process)})
+        self.assertIsNone(opened["current_example"])
+        self.assertEqual(opened["comparison"]["as_is"]["cycle_minutes"], 74)
+        scenario = empty_scenario(process)
+        scenario["step_overrides"] = [{
+            "step_id": "verify", "technology": "ocr_llm_human_review", "rationale": "Подготовить черновик ответа.",
+            "processing_factor": 0.8, "processing_assumption": "Учитываем время сверки специалистом.",
+            "waiting_min": 5.25, "waiting_assumption": "Проверить время назначения по меткам очереди.",
+            "human_control": "Специалист сверяет документы и подтверждает возврат.",
+        }]
+        result = dispatch("/api/compare", {"process": process, "scenario": scenario})
+        self.assertEqual([s["next_steps"] for s in result["steps"]], [s["next_steps"] for s in steps])
+        self.assertEqual([s["step_id"] for s in result["steps"]], [s["step_id"] for s in steps])
+        self.assertEqual(result["to_be"]["cycle_minutes"], 67.5)
+        self.assertEqual(result["delta"]["monthly_labor_hours_saved"], 30)
+        self.assertEqual(result["delta"]["gross_labor_saving_rub_per_month"], 27000)
+        replay = dispatch("/api/compare", {"process": process, "scenario": json.dumps(result["scenario"])})
+        self.assertEqual(replay, result)
 
     def test_waiting_sensitivity_preserves_work_and_extra_delays(self):
         p = fixture("P001")

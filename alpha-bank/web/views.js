@@ -12,22 +12,36 @@ const stepIcons = {
   expert_judgment: "person", approval: "shield", notification: "send", reporting: "chart", other: "layers"
 };
 
+function durationTrack(work, wait, scale, className) {
+  const track = element("span", undefined, "bar-track " + className);
+  track.setAttribute("aria-hidden", "true");
+  for (const [minutes, color] of [[work, "bar-work"], [wait, "bar-wait"]]) {
+    const bar = element("span", undefined, color);
+    bar.style.width = (scale ? 100 * (minutes / scale) : 0) + "%";
+    track.append(bar);
+  }
+  return track;
+}
+
 export function drawMap(state, choose, edit) {
   const {process, result, mode, stepId} = state;
   const steps = mode === "as_is" ? process.steps : result.steps;
   const total = result[mode];
-  const longest = Math.max(1, ...[...process.steps, ...result.steps].map(s => s.processing_min + s.waiting_min));
+  const longest = Math.max(...[...process.steps, ...result.steps].map(s => s.processing_min + s.waiting_min));
   const summary = $("map-summary");
-  summary.replaceChildren();
-  for (const [label, key, symbol] of [["Цикл", "cycle_minutes", "cycle"], ["Работа", "active_minutes", "work"], ["Ожидание", "waiting_minutes", "wait"]]) {
-    const cell = element("div", undefined, "metric " + symbol);
-    const caption = element("span", label);
-    caption.prepend(icon(symbol));
-    const value = element("strong", number(total[key]));
-    value.append(element("small", " мин"));
-    cell.append(caption, value);
-    summary.append(cell);
+  const cycle = element("div", undefined, "cycle-total");
+  const amount = element("strong", number(total.cycle_minutes));
+  amount.append(element("small", " мин"));
+  cycle.append(element("span", "Полный цикл"), amount);
+  const profile = element("div", undefined, "time-profile");
+  const legend = element("div", undefined, "time-legend");
+  for (const [label, minutes, color] of [["Работа", total.active_minutes, "work"], ["Ожидание", total.waiting_minutes, "wait"]]) {
+    const item = element("span", label + " ", color);
+    item.append(element("b", number(minutes) + " мин"));
+    legend.append(item);
   }
+  profile.append(legend, durationTrack(total.active_minutes, total.waiting_minutes, total.cycle_minutes, "total-track"));
+  summary.replaceChildren(cycle, profile);
   document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
 
   $("route").replaceChildren(...steps.map(step => {
@@ -39,13 +53,7 @@ export function drawMap(state, choose, edit) {
     node.append(icon(stepIcons[step.action_type] || "layers"));
     const label = element("span", undefined, "stage-name");
     label.append(element("strong", step.name), element("small", step.role));
-    const track = element("span", undefined, "bar-track");
-    track.setAttribute("aria-hidden", "true");
-    for (const [field, css] of [["processing_min", "bar-work"], ["waiting_min", "bar-wait"]]) {
-      const bar = element("span", undefined, css);
-      bar.style.width = (step[field] / longest * 100) + "%";
-      track.append(bar);
-    }
+    const track = durationTrack(step.processing_min, step.waiting_min, longest, "stage-track");
     const nums = element("span", undefined, "stage-nums");
     nums.append(element("b", number(step.processing_min)), document.createTextNode(" / "), element("b", number(step.waiting_min)));
     nums.setAttribute("aria-label", "Работа " + number(step.processing_min) + ", ожидание " + number(step.waiting_min) + " минут");
@@ -65,9 +73,13 @@ export function drawMap(state, choose, edit) {
   role.prepend(icon("person"));
   info.replaceChildren(head, element("h3", step.name), role);
   const pair = element("div", undefined, "detail-pair");
-  for (const [label, value] of [["Работа", step.processing_min], ["Ожидание", step.waiting_min]]) {
+  const original = process.steps.find(s => s.step_id === stepId);
+  for (const [label, key] of [["Работа", "processing_min"], ["Ожидание", "waiting_min"]]) {
     const metric = element("span", label);
-    metric.append(element("strong", number(value) + " мин"));
+    metric.append(element("strong", number(step[key]) + " мин"));
+    if (mode === "to_be" && step[key] !== original[key]) {
+      metric.append(element("small", "Было " + number(original[key]) + " мин"));
+    }
     pair.append(metric);
   }
   const policy = element("p", policies[step.automation_policy], "policy");
@@ -102,9 +114,27 @@ export function drawMap(state, choose, edit) {
   info.append(action, back);
 }
 
-export function drawFindings(report, selected, onSelection) {
+function drawScreening(process, thresholds) {
+  const values = $("screening-values");
+  values.replaceChildren();
+  for (const [label, kind] of [["Работа", "processing"], ["Ожидание", "waiting"]]) {
+    const field = kind + "_min";
+    const longest = process.steps.reduce((best, step) => step[field] > best[field] ? step : best);
+    const total = process.steps.reduce((sum, step) => sum + step[field], 0);
+    const observed = element("td", number(longest[field]) + " мин · " + (total ? number(100 * (longest[field] / total)) + "%" : "—"));
+    observed.append(element("small", longest.name));
+    const limit = number(thresholds[field]) + " мин и " + number(100 * thresholds[kind + "_share"]) + "%";
+    const row = element("tr");
+    row.append(element("th", label), observed, element("td", limit));
+    values.append(row);
+  }
+}
+
+export function drawFindings(process, report, selected, onSelection) {
   const hasFindings = report.findings.length > 0;
+  $("no-change").hidden = hasFindings;
   $("analysis-summary").textContent = hasFindings ? "" : report.summary;
+  if (!hasFindings) drawScreening(process, report.thresholds);
   document.querySelector(".selection").hidden = !hasFindings;
   const list = $("finding-list");
   list.replaceChildren();
@@ -142,6 +172,7 @@ export function drawFindings(report, selected, onSelection) {
       if (h) {
         const estimate = element("span", number(h.before_min) + " → " + number(h.after_min) + " мин", "estimate");
         estimate.title = (h.field === "waiting_min" ? "Ожидание" : "Работа") + " по гипотезе";
+        estimate.prepend(element("small", "Гипотеза "));
         label.append(estimate);
       }
       const details = element("details", undefined, "evidence");
@@ -164,7 +195,48 @@ export function drawFindings(report, selected, onSelection) {
   }
 }
 
-export function drawComparison(process, result) {
+function signedMinutes(value) {
+  if (!value) return "0";
+  const displayed = number(Math.abs(value));
+  return (value > 0 ? "+" : "−") + (displayed === "0" ? "<0,01" : displayed);
+}
+
+function drawContributions(process, result, inspect) {
+  const panel = $("contributions");
+  const rows = result.steps.map((step, index) => {
+    const original = process.steps[index];
+    const work = original.processing_min - step.processing_min;
+    const wait = original.waiting_min - step.waiting_min;
+    return {step, work, wait, cycle: work + wait};
+  }).filter(row => row.work !== 0 || row.wait !== 0);
+  panel.hidden = !rows.length;
+  if (panel.hidden) {
+    panel.open = false;
+    return;
+  }
+  rows.sort((a, b) => Math.abs(b.cycle) - Math.abs(a.cycle));
+  const total = result.delta;
+  $("cycle-gain").textContent = signedMinutes(total.cycle_saved_per_case_min) + " мин";
+  const cells = values => values.map(value => element("td", signedMinutes(value), value > 0 ? "good" : value < 0 ? "bad" : ""));
+  $("contribution-values").replaceChildren(...rows.map(({step, work, wait, cycle}) => {
+    const row = element("tr"), name = element("th");
+    name.scope = "row";
+    const link = element("button", step.name, "step-link");
+    link.type = "button";
+    link.dataset.step = step.step_id;
+    link.append(icon("arrow"));
+    link.onclick = () => inspect(step.step_id);
+    name.append(link);
+    row.append(name, ...cells([work, wait, cycle]));
+    return row;
+  }));
+  const footer = element("tr");
+  footer.append(element("th", "Весь процесс"), ...cells([total.active_saved_per_case_min,
+    result.as_is.waiting_minutes - result.to_be.waiting_minutes, total.cycle_saved_per_case_min]));
+  $("contribution-total").replaceChildren(footer);
+}
+
+export function drawComparison(process, result, inspect) {
   const {scenario, as_is: before, to_be: after, context, delta} = result;
   $("scenario-name").textContent = scenario.name;
   $("scenario-detail").textContent = scenario.note || ("Этапов с заданными параметрами: " + scenario.step_overrides.length + " из " + process.steps.length + ".");
@@ -202,6 +274,7 @@ export function drawComparison(process, result) {
       element("td", change, diff > 0 ? "good" : diff < 0 ? "bad" : ""));
     body.append(row);
   }
+  drawContributions(process, result, inspect);
   const hasContext = Object.keys(scenario.comparison_context || {}).length > 0;
   $("context-source").textContent = hasContext ? "Сценарные значения для As-Is и To-Be." : "Исходные значения для As-Is и To-Be.";
   $("volume").value = context.monthly_volume;
