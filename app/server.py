@@ -29,7 +29,7 @@ EXAMPLE_CATALOG = [
     for file, process in EXAMPLE_PROCESSES.items()
 ]
 ASSETS = {"/": WEB / "index.html", **{"/" + name: WEB / name for name in
-          ("app.css", "app.js", "views.js", "editor.js", "dom.js")}}
+          ("app.css", "app.js", "views.js", "editor.js", "dom.js", "optimization.js")}}
 ASSETS.update({"/examples/" + p.name: p for p in EXAMPLES.glob("*.json")})
 ASSETS["/demo/check-outcomes.json"] = ROOT / "demo" / "check-outcomes.json"
 MAX_BODY = 2 * 1024 * 1024

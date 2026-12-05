@@ -42,6 +42,7 @@
       <button data-tab="map" data-icon="map" aria-current="page">Карта</button>
       <button data-tab="findings" data-icon="adjustments">Рекомендации <span id="findings-count"></span></button>
       <button data-tab="compare" data-icon="chart">Сравнение KPI</button>
+      <button data-tab="optimize" data-icon="bolt">Оптимизация</button>
     </nav>
     <section id="map" class="tab-panel" aria-label="Карта процесса">
       <div class="map-layout">
@@ -120,6 +121,47 @@
           </div>
         </details></div>
       </div>
+    </section>
+    <section id="optimize" class="tab-panel" aria-label="Оптимизация" hidden>
+      <div class="pilot-layout">
+        <form id="pilot-form" class="inspector pilot-settings">
+          <h2>Подбор пилота</h2>
+          <label>Что сократить<select id="pilot-objective"><option value="cycle">Полный цикл</option><option value="work">Активная работа</option></select></label>
+          <label>Как выбрать этапы<select id="pilot-mode"><option value="limit">Максимальный эффект при лимите</option><option value="target">Минимум этапов для цели</option></select></label>
+          <label><span id="pilot-value-label">Сколько этапов взять</span><input id="pilot-value" type="number" min="0" step="1" value="1" required></label>
+        </form>
+        <section class="comparison-sheet pilot-sheet" aria-labelledby="pilot-title">
+          <div class="section-head"><h2 id="pilot-title">План пилота</h2><span class="state-tag">Гипотеза</span></div>
+          <p id="pilot-feedback" class="muted" role="status"></p>
+          <div id="pilot-output" hidden>
+            <div class="pilot-gain"><strong id="pilot-gain"></strong><span id="pilot-unit"></span></div>
+            <p class="muted" id="pilot-explanation"></p>
+            <ol id="pilot-stages" class="pilot-stages"></ol>
+            <button type="button" class="primary" data-icon="check" id="pilot-choose" hidden>Отметить эти меры</button>
+          </div>
+        </section>
+      </div>
+      <details id="checks-panel" class="comparison-sheet checks-panel">
+        <summary><span data-icon="rules">Порядок проверок внутри этапа</span><span class="icon-slot" data-icon="chevron" aria-hidden="true"></span></summary>
+        <p class="muted">Для проверок, которые можно переставить и завершить при первом отказе. Загрузите частоты полных исходов или откройте учебную выборку.</p>
+        <div class="actions">
+          <button type="button" id="checks-example" data-icon="play">Учебный пример</button>
+          <button type="button" id="checks-upload" data-icon="upload">Открыть замеры</button>
+          <input id="checks-file" type="file" accept=".json,application/json" hidden>
+          <a href="/demo/check-outcomes.json" download="check-outcomes.json">Шаблон JSON</a>
+        </div>
+        <p id="checks-status" class="muted" role="status"></p>
+        <div id="checks-output" hidden>
+          <div class="checks-head"><h3 id="checks-source"></h3>
+            <label id="checks-sample-label">Выборка<select id="checks-sample"><option value="holdout">Контрольная</option><option value="train">Для подбора порядка</option></select></label>
+          </div>
+          <p id="checks-summary"></p>
+          <table class="checks-table"><caption>Итог по всей выборке при остановке на первом отказе</caption>
+            <thead><tr><th scope="col">Порядок</th><th scope="col">Вызовов</th><th scope="col">Время, с</th></tr></thead><tbody id="checks-values"></tbody>
+          </table>
+          <p id="checks-effect" class="checks-effect"></p>
+        </div>
+      </details>
     </section>
     <p role="status" id="status"></p>
   </main>

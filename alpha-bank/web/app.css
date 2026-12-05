@@ -250,6 +250,41 @@ dialog::backdrop { background: #16112077 }
 fieldset { min-width: 0; margin: 7px 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 7px }
 legend { font-size: 14px; font-weight: 600 }
 .sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0 }
+.pilot-layout { display: grid; grid-template-columns: minmax(230px, .7fr) minmax(0, 1.65fr); align-items: start; gap: 18px }
+.pilot-settings { background: #f9f8fc }
+.pilot-settings h2 { margin-bottom: 18px }
+.pilot-settings select, .pilot-settings input { width: 100%; margin-top: 5px }
+.pilot-sheet { min-height: 250px }
+.pilot-sheet .section-head { margin: 0 0 8px }
+.pilot-gain { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; color: var(--accent) }
+.pilot-gain strong { font-size: clamp(32px, 4vw, 46px); letter-spacing: -.05em; font-variant-numeric: tabular-nums }
+.pilot-sheet .muted, .checks-panel > p { font-size: 14px }
+.pilot-stages { padding: 0; list-style: none; margin: 15px 0 }
+.pilot-stages li { display: flex; justify-content: space-between; gap: 8px 20px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px }
+.pilot-stages strong, .checks-head h3 { overflow-wrap: anywhere }
+.pilot-stages li > span { flex-shrink: 0; color: var(--muted); font-variant-numeric: tabular-nums }
+.checks-panel { margin-top: 16px }
+.checks-panel summary, .checks-panel summary > span, .checks-head { display: flex; align-items: center; gap: 9px }
+.checks-panel summary { justify-content: space-between; font-weight: 650; color: var(--ink); font-size: 17px }
+.checks-panel summary::-webkit-details-marker { display: none }
+.checks-panel summary .icon { color: var(--accent) }
+.checks-panel[open] .icon-slot { transform: rotate(180deg) }
+.checks-panel > p { margin-top: 12px }
+.checks-panel .actions a { color: var(--accent); margin-inline-start: 4px }
+.checks-head { justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; margin: 15px 0 8px }
+.checks-head label { color: var(--muted); font-size: 13px }
+.checks-head select { margin-inline-start: 8px; max-width: 100% }
+.checks-table { margin-top: 12px; font-variant-numeric: tabular-nums }
+.checks-table caption { color: var(--muted); text-align: left; font-size: 12px; padding-bottom: 6px }
+.checks-table th:first-child { width: 60%; text-align: left; overflow-wrap: anywhere }
+.checks-table small { display: block; color: var(--muted); font-weight: 400 }
+.checks-effect { padding-top: 10px; font-weight: 600 }
+@media (max-width: 760px) {
+  .pilot-layout { grid-template-columns: 1fr; gap: 10px }
+  .pilot-sheet { min-height: 0 }
+  .pilot-stages li { flex-wrap: wrap }
+  .checks-head { align-items: start; flex-wrap: wrap }
+}
 [hidden] { display: none !important }
 @media (max-width: 950px) {
   .mast-inner, main { width: calc(100% - 36px) }
@@ -291,6 +326,13 @@ legend { font-size: 14px; font-weight: 600 }
   .screening-table small { font-size: 11px }
   .edit-grid { grid-template-columns: 1fr; gap: 0 }
   dialog { padding: 15px }
+}
+@media (max-width: 540px) {
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 }
+  .tabs button { flex-direction: column; justify-content: center; position: relative; font-size: clamp(10px, 2.7vw, 12px); letter-spacing: -.02em }
+  .tabs #findings-count { position: absolute; top: 5px; left: calc(50% + 6px); padding: 0 3px; min-width: 13px; font-size: 9px }
+  .checks-head select { display: block; margin-inline-start: 0 }
+  .checks-table th:first-child { width: 53% }
 }
 @media (max-width: 380px) {
   .mast .brand { gap: 5px; font-size: 13px }
