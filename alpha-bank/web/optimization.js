@@ -1,11 +1,14 @@
 import {$, element, number} from "./dom.js";
 
-export function initOptimization(api, selectMeasures) {
+import {initQueueSettings} from "./pilot-queues.js";
+
+export function initOptimization(api, selectMeasures, openScenario) {
   let process, report, plan, timer, version = 0;
   const estimates = new Map();
   const value = $("pilot-value");
   const mode = $("pilot-mode");
   const objective = $("pilot-objective");
+  const queues = initQueueSettings(api, schedule);
 
   function setValueMode() {
     const limited = mode.value === "limit";
@@ -44,27 +47,37 @@ export function initOptimization(api, selectMeasures) {
     $("pilot-effort-panel").hidden = !fields.children.length;
   }
 
-  function displayPlan(result) {
+  function displayPlan(result, custom) {
     const cycle = result.objective === "cycle";
     $("pilot-gain").textContent = number(result.gain_min);
     $("pilot-unit").textContent = cycle ? "мин цикла на заявку" : "мин работы на заявку";
     let explanation = "Выбрано этапов — " + result.stages.length + ".";
     if (result.maximum_gain_min === 0) explanation = "Доступные гипотезы не дают сокращения по этой цели.";
-    else if (!result.reachable) explanation = "Цель выше расчётного предела. Показаны все меры, которые дают эффект.";
+    else if (!result.reachable) explanation = "Цель выше расчётного предела. Показан наибольший достижимый эффект.";
     else if (result.mode === "target") explanation = "Минимум этапов для выбранной цели — " + result.stages.length + ".";
     else if (result.mode === "budget") explanation = "Оценка внедрения — " + number(result.spent_days) + " из " + number(result.value) + " чел.-дн.";
     $("pilot-explanation").textContent = explanation + " Предел по всем мерам — " + number(result.maximum_gain_min) + " мин.";
+    const range = $("pilot-range");
+    range.hidden = !result.queue_failures;
+    range.textContent = "При полном эффекте выбранных мер — " + number(result.nominal_gain_min) +
+      " мин. Расчёт выше допускает срыв ожиданий по очередям: до " + result.queue_failures + ".";
+    const tip = result.threshold;
+    $("pilot-threshold").hidden = !tip;
+    if (tip) $("pilot-threshold").textContent = "Чтобы опередить экономию на работе этапа «" + tip.alternative +
+      "», на этапе «" + tip.step + "» нужно сократить очередь больше чем на " + number(tip.minutes) + " мин из " +
+      number(tip.baseline_wait) + " (" + number(tip.percent) + "%).";
     $("pilot-stages").replaceChildren(...result.stages.map(stage => {
       const row = element("li");
       const name = element("strong", stage.name);
       const contributions = [];
       if (stage.work_min) contributions.push(number(stage.work_min) + " мин работы");
-      if (stage.wait_min) contributions.push(number(stage.wait_min) + " мин ожидания");
+      if (stage.wait_min || stage.adverse) contributions.push(number(stage.wait_min) + " мин ожидания" + (stage.adverse ? " · минимум" : ""));
       const effort = stage.effort_days == null ? "" : " · " + number(stage.effort_days) + " чел.-дн.";
       row.append(name, element("span", contributions.join(" + ") + effort));
       return row;
     }));
-    $("pilot-choose").hidden = !result.selected.length;
+    $("pilot-choose").hidden = !result.selected.length || custom;
+    $("pilot-open").hidden = !result.selected.length;
     $("pilot-output").hidden = false;
     $("pilot-feedback").textContent = "";
   }
@@ -85,14 +98,22 @@ export function initOptimization(api, selectMeasures) {
       $("pilot-feedback").textContent = "Укажите оценку каждого этапа в целых человеко-днях. Ноль означает, что ресурс уже выделен.";
       return;
     }
+    let risk;
+    try {
+      risk = queues.settings();
+    } catch (error) {
+      $("pilot-feedback").textContent = error.message;
+      return;
+    }
+    const custom = Boolean(risk.failures || Object.keys(risk.bounds || {}).length);
     const efforts = Object.fromEntries(fields.map(input => [input.dataset.stepId, input.valueAsNumber]));
     $("pilot-feedback").textContent = "Считаем варианты…";
     timer = setTimeout(async () => {
       try {
-        const result = await api("pilot", {process, mode: mode.value, objective: objective.value, value: value.valueAsNumber, efforts});
+        const result = await api("pilot", {process, mode: mode.value, objective: objective.value, value: value.valueAsNumber, efforts, queue_risk: risk});
         if (current !== version) return;
         plan = result;
-        displayPlan(result);
+        displayPlan(result, custom);
       } catch (error) {
         if (current === version) $("pilot-feedback").textContent = error.message;
       }
@@ -100,28 +121,42 @@ export function initOptimization(api, selectMeasures) {
   }
 
   mode.onchange = () => { if (process) { setValueMode(); schedule(); } };
-  objective.onchange = () => { if (process) { renderEfforts(); schedule(); } };
+  objective.onchange = () => { if (process) { queues.forObjective(objective.value); renderEfforts(); schedule(); } };
   value.oninput = () => schedule(160);
   $("pilot-form").onsubmit = event => { event.preventDefault(); schedule(); };
   $("pilot-choose").onclick = () => { if (plan) selectMeasures(plan.selected); };
 
+  $("pilot-open").onclick = () => { if (plan) openScenario(plan); };
+
   const resetChecks = initCheckOrder(api);
   return {
-    reset(p, findings) {
+    reset(p, findings, saved = {}) {
       process = p;
       report = findings;
       estimates.clear();
       plan = null;
       version++;
       clearTimeout(timer);
-      mode.value = "limit";
-      objective.value = "cycle";
+      mode.value = ["limit", "target", "budget"].includes(saved?.mode) ? saved.mode : "limit";
+      objective.value = saved?.objective === "work" ? "work" : "cycle";
+      if (Array.isArray(saved?.estimates)) {
+        for (const pair of saved.estimates) {
+          if (Array.isArray(pair) && pair.length === 2 && pair.every(s => typeof s === "string")) estimates.set(...pair);
+        }
+      }
+      queues.reset(p, findings, saved?.queues);
+      queues.forObjective(objective.value);
       setValueMode();
+      if (typeof saved?.value === "string") value.value = saved.value;
       $("pilot-output").hidden = true;
       $("pilot-feedback").textContent = "";
       resetChecks();
     },
-    show() { if (!plan) schedule(); }
+    show() { if (!plan) schedule(); },
+    snapshot() {
+      return {mode: mode.value, objective: objective.value, value: value.value,
+        estimates: [...estimates], queues: queues.snapshot()};
+    }
   };
 }
 

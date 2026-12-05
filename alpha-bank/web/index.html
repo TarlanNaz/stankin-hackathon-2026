@@ -127,21 +127,53 @@
         <form id="pilot-form" class="inspector pilot-settings">
           <h2>Подбор пилота</h2>
           <label>Что сократить<select id="pilot-objective"><option value="cycle">Полный цикл</option><option value="work">Активная работа</option></select></label>
-          <label>Как выбрать этапы<select id="pilot-mode"><option value="limit">Максимальный эффект при лимите этапов</option><option value="target">Минимум этапов для цели</option><option value="budget">Максимальный эффект при бюджете</option></select></label>
+          <label>Как выбрать этапы<select id="pilot-mode"><option value="limit">Лимит этапов</option><option value="target">Целевое сокращение</option><option value="budget">Бюджет на внедрение</option></select></label>
           <label><span id="pilot-value-label">Сколько этапов взять</span><input id="pilot-value" type="number" min="0" step="1" value="1" required></label>
           <fieldset id="pilot-effort-panel" hidden><legend>Оценки внедрения, чел.-дн.</legend><div id="pilot-efforts"></div></fieldset>
+          <details id="pilot-risk" class="risk-settings" hidden>
+            <summary><span data-icon="shield">Риск очередей</span></summary>
+            <label>Сколько очередей могут дать минимум<input id="queue-failures" type="number" step="1" min="0" value="0" required></label>
+            <p class="muted">Укажите границы в минутах на заявку. При нулевом риске расчёт берёт максимум для каждой очереди.</p>
+            <div id="queue-bounds"></div>
+          </details>
         </form>
         <section class="comparison-sheet pilot-sheet" aria-labelledby="pilot-title">
           <div class="section-head"><h2 id="pilot-title">План пилота</h2><span class="state-tag">Гипотеза</span></div>
           <p id="pilot-feedback" class="muted" role="status"></p>
           <div id="pilot-output" hidden>
             <div class="pilot-gain"><strong id="pilot-gain"></strong><span id="pilot-unit"></span></div>
+            <p id="pilot-range" class="pilot-range" hidden></p>
             <p class="muted" id="pilot-explanation"></p>
             <ol id="pilot-stages" class="pilot-stages"></ol>
-            <button type="button" class="primary" data-icon="check" id="pilot-choose" hidden>Отметить эти меры</button>
+            <p class="pilot-threshold" id="pilot-threshold" hidden></p>
+            <div class="actions">
+              <button type="button" class="primary" data-icon="arrow" id="pilot-open" hidden>Открыть To-Be</button>
+              <button type="button" data-icon="check" id="pilot-choose" hidden>Отметить эти меры</button>
+            </div>
           </div>
         </section>
       </div>
+      <details id="queue-evidence" class="comparison-sheet checks-panel">
+        <summary><span data-icon="wait">Замеры ожидания</span><span class="icon-slot" data-icon="chevron" aria-hidden="true"></span></summary>
+        <p class="muted">Загрузите время готовности, начала работы и обязательные паузы по заявкам открытого процесса.</p>
+        <div class="actions">
+          <button type="button" id="queue-upload" data-icon="upload">Открыть журнал</button>
+          <button type="button" id="queue-example" data-icon="play" hidden>Учебный журнал P002</button>
+          <input id="queue-file" type="file" accept=".json,application/json" hidden>
+          <a href="/demo/queue-events-P002.json" download="queue-events-P002.json">Шаблон JSON</a>
+        </div>
+        <p id="queue-status" class="muted" role="status"></p>
+        <div id="queue-output" hidden>
+          <h3 id="queue-source"></h3>
+          <div class="queue-table-wrap" role="region" aria-label="Замеры по этапам" tabindex="0">
+            <table class="queue-table"><caption>Минуты на заявку, средние по этапу и 90-й процентиль остатка</caption>
+              <thead><tr><th scope="col">Этап</th><th scope="col">Заявок</th><th scope="col">Ожидание</th><th scope="col">Обязательные паузы</th><th scope="col">Остаток</th><th scope="col">P90</th></tr></thead>
+              <tbody id="queue-values"></tbody></table>
+          </div>
+          <p class="muted">Средний остаток задаёт верхнюю границу экономии на этой выборке. В нём могут быть другие задержки.</p>
+          <button type="button" id="queue-adopt" data-icon="check" hidden>Применить пределы к пилоту</button>
+        </div>
+      </details>
       <details id="checks-panel" class="comparison-sheet checks-panel">
         <summary><span data-icon="rules">Порядок проверок внутри этапа</span><span class="icon-slot" data-icon="chevron" aria-hidden="true"></span></summary>
         <p class="muted">Для проверок, которые можно переставить и завершить при первом отказе. Загрузите частоты полных исходов или откройте учебную выборку.</p>
