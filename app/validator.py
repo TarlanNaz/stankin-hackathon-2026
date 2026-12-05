@@ -31,10 +31,36 @@ def format_path(path_parts: Any) -> str:
 
 def format_schema_error(error: Any) -> ValidationErrorItem:
     field_path = format_path(error.absolute_path)
+    validator_name = error.validator
+    rule = error.validator_value
+
+    if validator_name == "not" and isinstance(rule, dict) and "required" in rule:
+        fields = rule["required"]
+        message = f"Выберите один способ задания времени: {fields[0]} или {fields[1]}"
+    elif validator_name == "required" and isinstance(error.instance, dict):
+        missing = [field for field in rule if field not in error.instance]
+        message = "Не заполнены обязательные поля: " + ", ".join(missing)
+    elif validator_name == "additionalProperties" and isinstance(error.instance, dict):
+        allowed = set(error.schema.get("properties", {}).keys())
+        extra = sorted(set(error.instance.keys()) - allowed)
+        message = "Недопустимые лишние поля: " + ", ".join(extra)
+    elif validator_name == "enum":
+        message = "Допустимые значения: " + ", ".join(map(str, rule))
+    elif validator_name == "minimum":
+        message = f"Значение должно быть не меньше {rule}"
+    elif validator_name == "maximum":
+        message = f"Значение должно быть не больше {rule}"
+    elif validator_name == "minLength":
+        message = "Строка не может быть пустой"
+    elif validator_name == "type":
+        message = f"Ожидается тип {rule}"
+    else:
+        message = error.message
+
     return ValidationErrorItem(
         field=field_path,
-        message=error.message,
-        code=f"schema_{error.validator}",
+        message=message,
+        code=f"schema_{validator_name}",
     )
 
 
@@ -108,3 +134,15 @@ def validate_process(data: Any) -> ValidationResult:
         return ValidationResult(is_valid=False, errors=tuple(schema_errors))
     logic_errors = validate_process_logic(data)
     return ValidationResult(is_valid=len(logic_errors) == 0, errors=tuple(logic_errors))
+
+
+def validate_scenario_schema(data: Any) -> list[ValidationErrorItem]:
+    schema = load_schema("to_be.schema.json")
+    validator = Draft202012Validator(schema)
+    errors = sorted(validator.iter_errors(data), key=lambda err: list(err.absolute_path))
+    return [format_schema_error(err) for err in errors]
+
+
+def validate_scenario(data: Any) -> ValidationResult:
+    schema_errors = validate_scenario_schema(data)
+    return ValidationResult(is_valid=len(schema_errors) == 0, errors=tuple(schema_errors))
