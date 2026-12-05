@@ -140,4 +140,6 @@ def plan_pilot(process, report, objective, mode, value, efforts=None, queue_risk
             "spent_days": sum(options[i].days for i in chosen) if mode == "budget" else None,
             "gain_min": float(achieved), "nominal_gain_min": float(nominal), "maximum_gain_min": float(maximum),
             "queue_failures": failures, "stages": stages, "selected": selected,
+            "queue_bounds": [{"step_id": row.step_id, "low": float(o.low), "high": float(o.high)}
+                             for row, o in zip(candidates, options) if o.low or o.high != row.wait],
             "threshold": single_stage_threshold(candidates, process) if mode == "limit" and value == 1 else None}

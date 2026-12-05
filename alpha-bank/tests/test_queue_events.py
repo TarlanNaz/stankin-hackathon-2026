@@ -32,6 +32,9 @@ class QueueEventTests(unittest.TestCase):
         plan = dispatch("/api/pilot", {"process": self.process, "mode": "limit", "objective": "cycle", "value": 1,
                                        "queue_risk": {"bounds": {"s4": {"high": report["caps"]["s4"]}}}})
         self.assertEqual((plan["stages"][0]["step_id"], plan["gain_min"]), ("s1", 18))
+        exported = dispatch("/api/compare", {"process": self.process, "scenario": plan["scenario"]})["scenario"]
+        self.assertIn("s4 — 0–12", exported["note"])
+        self.assertEqual([o["step_id"] for o in exported["step_overrides"]], ["s1"])
 
     def test_interval_union_against_independent_minute_mask(self):
         rng = random.Random(1603)

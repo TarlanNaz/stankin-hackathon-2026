@@ -63,6 +63,9 @@ def scenario_from_pilot(process, report, plan):
     scenario["note"] = (f"{scope[plan['mode']]} — {plan['value']}. До {plan['queue_failures']} очередей могут "
                         f"дать нижнюю оценку. Расчётное сокращение {metric} — {plan['gain_min']:g} мин на заявку "
                         f"при принятой гипотезе о работе.")
+    if plan["queue_bounds"]:
+        bounds = ", ".join(f"{r['step_id']} — {r['low']:g}–{r['high']:g}" for r in plan["queue_bounds"])
+        scenario["note"] += f" Принятые границы сокращения очереди в минутах на заявку: {bounds}."
     originals = {s["step_id"]: s for s in process["steps"]}
     stages = {s["step_id"]: s for s in plan["stages"]}
     for edit in scenario["step_overrides"]:
