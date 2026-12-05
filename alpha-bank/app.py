@@ -59,7 +59,7 @@ def dispatch(path, data):
             if scenario is None:
                 raise InputError("Сценарий должен содержать объект JSON.")
         return compare(process, scenario)
-    baseline = compare(process)
+    baseline = compare(process, data.get("scenario") if path == "/api/open" else None)
     report = analyze_process(process)
     if path == "/api/open":
         return {"process": process, "report": report, "comparison": baseline,

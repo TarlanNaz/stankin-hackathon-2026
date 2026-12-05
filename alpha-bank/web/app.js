@@ -4,13 +4,32 @@ import {editStep} from "./editor.js";
 
 const state = {process: null, report: null, result: null, stepId: null, mode: "as_is", tab: "map", selected: new Set()};
 let busy = false;
+const sessionKey = "fivedegrees.process.v1";
+
+function saveSession() {
+  if (!state.result) return;
+  const {process, mode, tab, stepId, selected, result} = state;
+  try {
+    sessionStorage.setItem(sessionKey, JSON.stringify({
+      process, scenario: result.scenario, mode, tab, stepId, selected: [...selected]
+    }));
+    $("storage-warning").hidden = true;
+  } catch {
+    try { sessionStorage.removeItem(sessionKey); } catch { /* Storage is disabled. */ }
+    $("storage-warning").hidden = false;
+  }
+}
 
 async function api(action, payload) {
   const response = await fetch("/api/" + action, {
     method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Не удалось выполнить расчёт.");
+  if (!response.ok) {
+    const error = new Error(result.error || "Не удалось выполнить расчёт.");
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
@@ -56,6 +75,7 @@ function renderMap() {
 function renderResult() {
   drawComparison(state.process, state.result);
   renderMap();
+  saveSession();
 }
 
 function updateSelection() {
@@ -75,10 +95,15 @@ function renderFindings() {
   updateSelection();
 }
 
-async function loadProcess(raw) {
-  const data = await api("open", {process: raw});
+async function loadProcess(raw, saved = {}) {
+  const data = await api("open", {process: raw, scenario: saved.scenario});
+  const steps = data.process.steps;
+  const keys = new Set(data.report.findings.flatMap(f => f.measures.map(m => JSON.stringify([f.step_id, m.technology]))));
   Object.assign(state, {process: data.process, report: data.report, result: data.comparison,
-    mode: "as_is", stepId: data.process.steps[0].step_id, selected: new Set(), exampleScenario: data.example_scenario});
+    mode: saved.mode === "to_be" ? "to_be" : "as_is",
+    stepId: steps.some(s => s.step_id === saved.stepId) ? saved.stepId : steps[0].step_id,
+    selected: new Set(Array.isArray(saved.selected) ? saved.selected.filter(key => keys.has(key)) : []),
+    exampleScenario: data.example_scenario});
   const p = state.process;
   $("title").textContent = p.name;
   $("description").textContent = p.description || "";
@@ -86,9 +111,9 @@ async function loadProcess(raw) {
   $("size").textContent = "Этапов: " + p.steps.length + " · Связей: " + p.steps.reduce((n, s) => n + s.next_steps.length, 0);
   $("findings-count").textContent = data.report.findings.length;
   $("reference").hidden = !state.exampleScenario;
+  showTab(["map", "findings", "compare"].includes(saved.tab) ? saved.tab : "map");
   renderFindings();
   renderResult();
-  showTab("map");
 }
 
 function replaceOK() {
@@ -205,4 +230,17 @@ $("export").onclick = () => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 };
-run(async () => loadProcess(await exampleFile("P001")));
+window.addEventListener("pagehide", saveSession);
+run(async () => {
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(sessionKey)); } catch { /* Start with the sample. */ }
+  if (saved?.process) {
+    try {
+      await loadProcess(saved.process, saved);
+      return;
+    } catch (error) {
+      if (error.status !== 400 && error.status !== 413) throw error;
+    }
+  }
+  await loadProcess(await exampleFile("P001"));
+});

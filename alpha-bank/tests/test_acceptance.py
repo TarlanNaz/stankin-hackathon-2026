@@ -153,6 +153,15 @@ class PublicAcceptance(unittest.TestCase):
 
 
 class IntegrationEdges(unittest.TestCase):
+    def test_reopening_a_saved_scenario_revalidates_its_context(self):
+        process, scenario = fixture("P001"), fixture("scenario_P001_to_be")
+        scenario["comparison_context"] = {"monthly_volume": 2000, "hourly_cost_rub": 1500}
+        reopened = dispatch("/api/open", {"process": process, "scenario": scenario})
+        self.assertEqual(reopened["comparison"], compare(process, scenario))
+        self.assertEqual(reopened["report"], analyze_process(process))
+        with self.assertRaises(InputError):
+            dispatch("/api/open", {"process": fixture("P002"), "scenario": scenario})
+
     def test_example_scenario_requires_the_original_fixture(self):
         process = fixture("P001")
         self.assertEqual(dispatch("/api/open", {"process": process})["example_scenario"], "scenario_P001_to_be")
