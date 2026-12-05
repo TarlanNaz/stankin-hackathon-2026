@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(APP), str(APP.parent)]
+sys.path[:0] = [str(APP.parent), str(APP)]
 
 from app.server import EXAMPLE_PROCESSES, dispatch
 from pilot import plan_pilot
