@@ -140,7 +140,7 @@ def _measure(technology: str, action: str, rationale: str, risk: str, pilot_chec
             "status": "hypothesis",
             "field": field,
             "before_min": before,
-            "after_min": before * (1 - reduction),
+            "after_min": float(Fraction(str(before)) * (1 - Fraction(str(reduction)))),
             "reduction_fraction": reduction,
             "assumption": assumption,
         } if reduction else None,

@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / "alpha-bank"
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
+from pilot import plan_pilot
 from process_model import InputError, compare, compare_validated, metrics, validate_source
 from recommendations.recommendations import analyze_process
 from scenario_adapter import scenario_from_selection
@@ -76,6 +77,8 @@ def dispatch(path, data):
         return {"process": process, "report": report, "comparison": baseline, "examples": EXAMPLE_CATALOG,
                 "current_example": example, "example_scenario": "scenario_P001_to_be" if example == "P001" else None}
     report = analyze_process(process)
+    if path == "/api/pilot":
+        return plan_pilot(process, report, data.get("objective"), data.get("mode"), data.get("value"))
     scenario = scenario_from_selection(process, report, data.get("selected"))
     if "comparison_context" in data:
         scenario["comparison_context"] = data["comparison_context"]
@@ -107,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {"/api/open", "/api/compare", "/api/propose"}:
+        if path not in {"/api/open", "/api/compare", "/api/propose", "/api/pilot"}:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         try:
