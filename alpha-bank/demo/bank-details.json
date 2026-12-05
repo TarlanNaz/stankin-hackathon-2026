@@ -1,0 +1,43 @@
+{
+  "process_id": "REQ-17",
+  "name": "Смена реквизитов поставщика",
+  "description": "Синтетический процесс для демонстрации. Специалист сверяет документы, руководитель подтверждает изменение.",
+  "monthly_volume": 600,
+  "hourly_cost_rub": 1200,
+  "steps": [
+    {
+      "step_id": "request",
+      "name": "Регистрация запроса",
+      "role": "Оператор",
+      "action_type": "data_entry",
+      "processing_min": 7,
+      "waiting_min": 8,
+      "automation_policy": "allow",
+      "next_steps": [
+        "documents"
+      ]
+    },
+    {
+      "step_id": "documents",
+      "name": "Проверка документов",
+      "role": "Специалист",
+      "action_type": "document_analysis",
+      "processing_min": 20,
+      "waiting_min": 30,
+      "automation_policy": "human_review",
+      "next_steps": [
+        "approve"
+      ]
+    },
+    {
+      "step_id": "approve",
+      "name": "Подтверждение реквизитов",
+      "role": "Руководитель",
+      "action_type": "approval",
+      "processing_min": 10,
+      "waiting_min": 60,
+      "automation_policy": "manual_only",
+      "next_steps": []
+    }
+  ]
+}
