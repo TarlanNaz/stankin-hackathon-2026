@@ -127,13 +127,13 @@
         <form id="pilot-form" class="inspector pilot-settings">
           <h2>Подбор пилота</h2>
           <label>Что сократить<select id="pilot-objective"><option value="cycle">Полный цикл</option><option value="work">Активная работа</option></select></label>
-          <label>Как выбрать этапы<select id="pilot-mode"><option value="limit">Максимальный эффект при лимите этапов</option><option value="target">Минимум этапов для цели</option><option value="budget">Максимальный эффект при бюджете</option></select></label>
+          <label>Как выбрать этапы<select id="pilot-mode"><option value="limit">Лимит этапов</option><option value="target">Целевое сокращение</option><option value="budget">Бюджет на внедрение</option></select></label>
           <label><span id="pilot-value-label">Сколько этапов взять</span><input id="pilot-value" type="number" min="0" step="1" value="1" required></label>
           <fieldset id="pilot-effort-panel" hidden><legend>Оценки внедрения, чел.-дн.</legend><div id="pilot-efforts"></div></fieldset>
           <details id="pilot-risk" class="risk-settings" hidden>
             <summary><span data-icon="shield">Риск очередей</span></summary>
             <label>Сколько очередей могут дать минимум<input id="queue-failures" type="number" step="1" min="0" value="0" required></label>
-            <p class="muted">Границы сокращения ожидания в минутах на заявку. При нуле для всех этапов используется максимум.</p>
+            <p class="muted">Укажите границы в минутах на заявку. При нулевом риске расчёт берёт максимум для каждой очереди.</p>
             <div id="queue-bounds"></div>
           </details>
         </form>
