@@ -85,7 +85,8 @@ def dispatch(path, data):
                 "current_example": example, "example_scenario": "scenario_P001_to_be" if example == "P001" else None}
     report = analyze_process(process)
     if path == "/api/pilot":
-        return plan_pilot(process, report, data.get("objective"), data.get("mode"), data.get("value"), data.get("efforts"))
+        return plan_pilot(process, report, data.get("objective"), data.get("mode"), data.get("value"),
+                          data.get("efforts"), data.get("queue_risk"))
     scenario = scenario_from_selection(process, report, data.get("selected"))
     if "comparison_context" in data:
         scenario["comparison_context"] = data["comparison_context"]
