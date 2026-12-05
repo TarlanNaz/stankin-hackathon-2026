@@ -12,22 +12,36 @@ const stepIcons = {
   expert_judgment: "person", approval: "shield", notification: "send", reporting: "chart", other: "layers"
 };
 
+function durationTrack(work, wait, scale, className) {
+  const track = element("span", undefined, "bar-track " + className);
+  track.setAttribute("aria-hidden", "true");
+  for (const [minutes, color] of [[work, "bar-work"], [wait, "bar-wait"]]) {
+    const bar = element("span", undefined, color);
+    bar.style.width = (scale ? 100 * (minutes / scale) : 0) + "%";
+    track.append(bar);
+  }
+  return track;
+}
+
 export function drawMap(state, choose, edit) {
   const {process, result, mode, stepId} = state;
   const steps = mode === "as_is" ? process.steps : result.steps;
   const total = result[mode];
-  const longest = Math.max(1, ...[...process.steps, ...result.steps].map(s => s.processing_min + s.waiting_min));
+  const longest = Math.max(...[...process.steps, ...result.steps].map(s => s.processing_min + s.waiting_min));
   const summary = $("map-summary");
-  summary.replaceChildren();
-  for (const [label, key, symbol] of [["Цикл", "cycle_minutes", "cycle"], ["Работа", "active_minutes", "work"], ["Ожидание", "waiting_minutes", "wait"]]) {
-    const cell = element("div", undefined, "metric " + symbol);
-    const caption = element("span", label);
-    caption.prepend(icon(symbol));
-    const value = element("strong", number(total[key]));
-    value.append(element("small", " мин"));
-    cell.append(caption, value);
-    summary.append(cell);
+  const cycle = element("div", undefined, "cycle-total");
+  const amount = element("strong", number(total.cycle_minutes));
+  amount.append(element("small", " мин"));
+  cycle.append(element("span", "Полный цикл"), amount);
+  const profile = element("div", undefined, "time-profile");
+  const legend = element("div", undefined, "time-legend");
+  for (const [label, minutes, color] of [["Работа", total.active_minutes, "work"], ["Ожидание", total.waiting_minutes, "wait"]]) {
+    const item = element("span", label + " ", color);
+    item.append(element("b", number(minutes) + " мин"));
+    legend.append(item);
   }
+  profile.append(legend, durationTrack(total.active_minutes, total.waiting_minutes, total.cycle_minutes, "total-track"));
+  summary.replaceChildren(cycle, profile);
   document.querySelectorAll("[data-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === mode));
 
   $("route").replaceChildren(...steps.map(step => {
@@ -39,13 +53,7 @@ export function drawMap(state, choose, edit) {
     node.append(icon(stepIcons[step.action_type] || "layers"));
     const label = element("span", undefined, "stage-name");
     label.append(element("strong", step.name), element("small", step.role));
-    const track = element("span", undefined, "bar-track");
-    track.setAttribute("aria-hidden", "true");
-    for (const [field, css] of [["processing_min", "bar-work"], ["waiting_min", "bar-wait"]]) {
-      const bar = element("span", undefined, css);
-      bar.style.width = (step[field] / longest * 100) + "%";
-      track.append(bar);
-    }
+    const track = durationTrack(step.processing_min, step.waiting_min, longest, "stage-track");
     const nums = element("span", undefined, "stage-nums");
     nums.append(element("b", number(step.processing_min)), document.createTextNode(" / "), element("b", number(step.waiting_min)));
     nums.setAttribute("aria-label", "Работа " + number(step.processing_min) + ", ожидание " + number(step.waiting_min) + " минут");
@@ -65,9 +73,13 @@ export function drawMap(state, choose, edit) {
   role.prepend(icon("person"));
   info.replaceChildren(head, element("h3", step.name), role);
   const pair = element("div", undefined, "detail-pair");
-  for (const [label, value] of [["Работа", step.processing_min], ["Ожидание", step.waiting_min]]) {
+  const original = process.steps.find(s => s.step_id === stepId);
+  for (const [label, key] of [["Работа", "processing_min"], ["Ожидание", "waiting_min"]]) {
     const metric = element("span", label);
-    metric.append(element("strong", number(value) + " мин"));
+    metric.append(element("strong", number(step[key]) + " мин"));
+    if (mode === "to_be" && step[key] !== original[key]) {
+      metric.append(element("small", "Было " + number(original[key]) + " мин"));
+    }
     pair.append(metric);
   }
   const policy = element("p", policies[step.automation_policy], "policy");

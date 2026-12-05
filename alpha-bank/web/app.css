@@ -4,7 +4,7 @@
   --ink: #211e2c;
   --muted: #605e6a;
   --line: #dedce6;
-  --canvas: #f6f5f8;
+  --canvas: #f4f5f8;
   --surface: #f4f2f8;
   --accent: #5836ad;
   --accent-soft: #efeafa;
@@ -77,15 +77,20 @@ h3 { font-size: 19px; line-height: 1.32; letter-spacing: -.018em }
 .switch button[aria-pressed="true"] { border-color: #d5d0e0; color: var(--ink); background: white; box-shadow: 0 1px 3px #20192d10 }
 .map-layout, .compare-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 29%); gap: 20px; align-items: start }
 .graph-panel, .inspector, .comparison-sheet { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: white; padding: 20px 24px }
-.map-metrics { display: flex; flex-wrap: wrap; border-block: 1px solid #e8e6ed; padding: 10px 0; gap: 12px 25px; margin-bottom: 8px }
-.metric { display: flex; align-items: center; gap: 7px; font-size: 13px }
-.metric > span, .role, .policy, .technology { display: flex; align-items: center; gap: 6px; color: var(--muted) }
-.metric .icon { width: 15px; height: 15px }
-.metric strong, .stage-nums, table, .detail-pair { font-variant-numeric: tabular-nums }
-.metric small { font-size: 12px; font-weight: 400; color: var(--muted) }
-.metric.work .icon { color: var(--work) } .metric.wait .icon { color: #9c610a }
+.map-metrics { display: grid; grid-template-columns: minmax(100px, .42fr) minmax(0, 1fr); align-items: center; gap: 20px; background: #f5f3f9; border-radius: 9px; padding: 14px 18px; margin-bottom: 12px }
+.cycle-total > span { display: block; color: var(--muted); font-size: 12px }
+.cycle-total strong { display: block; font-size: clamp(24px, 2.4vw, 33px); line-height: 1.15; font-weight: 650; letter-spacing: -.04em }
+.cycle-total small { font-size: 13px; font-weight: 500; letter-spacing: normal }
+.time-profile { min-width: 0 }
+.time-legend { display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; font-size: 12px; line-height: 1.5; color: var(--muted) }
+.time-legend b { color: var(--ink); font-weight: 600 }
+.time-legend > span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 2px; background: var(--work) }
+.time-legend > .wait::before { background: var(--wait) }
+.bar-track.total-track { height: 9px; margin-top: 6px; border-radius: 5px; background: #e4e0ea }
+.role, .policy, .technology { display: flex; align-items: center; gap: 6px; color: var(--muted) }
+.map-metrics, .stage-nums, table, .detail-pair { font-variant-numeric: tabular-nums }
 .route { margin: 0; padding: 0; list-style: none }
-.route-head, .stage { display: grid; grid-template-columns: 35px minmax(120px,1.3fr) minmax(64px,.85fr) 68px; gap: 12px; align-items: center }
+.route-head, .stage { display: grid; grid-template-columns: 35px minmax(120px,1.25fr) minmax(62px,.8fr) minmax(75px, .38fr); gap: 12px; align-items: center }
 .route-head { color: var(--muted); padding: 7px 10px; font-size: 11px }
 .route-head span:first-child { grid-column: 2 }
 .route-head span:last-child, .stage-nums { text-align: right }
@@ -117,6 +122,7 @@ h3 { font-size: 19px; line-height: 1.32; letter-spacing: -.018em }
 .detail-pair { display: flex; gap: 32px; margin: 13px 0 10px; padding: 10px 0; border-block: 1px solid var(--line) }
 .detail-pair span { font-size: 12px; color: var(--muted) }
 .detail-pair strong { display: block; font-size: 21px; color: var(--ink) }
+.detail-pair small { font-size: 12px; color: var(--muted) }
 .detail-line b { display: block; margin-bottom: 2px }
 .edit-stage { margin-top: 16px; width: 100%; color: var(--accent); border-color: #c8b9e8 }
 .map-back { display: none }
@@ -250,7 +256,8 @@ legend { font-size: 14px; font-weight: 600 }
   .tab-panel { padding-top: 12px }
   .graph-panel, .inspector, .comparison-sheet { border-radius: 10px; padding: 12px }
   .section-head { margin-bottom: 11px } h2 { font-size: 20px } .switch button { min-width: 49px; padding: 3px 6px; font-size: 12px }
-  .map-metrics { justify-content: space-between; gap: 6px } .metric { display: block; font-size: 12px } .metric > span { font-size: 11px } .metric .icon { width: 12px; height: 12px }
+  .map-metrics { grid-template-columns: minmax(74px,.42fr) minmax(0,1fr); gap: 8px; padding: 10px; margin-bottom: 6px }
+  .time-legend { gap: 1px 7px; font-size: 11px }
   .route-head { display: none }
   .stage { grid-template-columns: 26px minmax(0,1fr) 57px; gap: 2px 8px; padding: 6px 3px; min-height: 54px }
   .stage-icon { width: 25px; height: 25px; grid-row: 1/3; border-radius: 7px }
