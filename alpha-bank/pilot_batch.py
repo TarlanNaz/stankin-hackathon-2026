@@ -120,6 +120,8 @@ def run_batch(payload, read_json):
             row = {**rows[first - 1], **row, "duplicate_of": first}
         else:
             try:
+                if isinstance(item, dict) and item.get("issue") in ("size", "read"):
+                    raise InputError("Файл превышает лимит 2 МБ." if item["issue"] == "size" else "Не удалось прочитать файл.")
                 if not isinstance(raw, str):
                     raise InputError("Нужен файл процесса в формате JSON.")
                 encoded = raw.encode("utf-8")

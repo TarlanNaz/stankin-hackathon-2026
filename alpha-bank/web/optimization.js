@@ -1,6 +1,7 @@
 import {$, element, number} from "./dom.js";
 
 import {initQueueSettings} from "./pilot-queues.js";
+import {initBatch} from "./pilot-batch.js";
 
 export function initOptimization(api, selectMeasures, openScenario) {
   let process, report, plan, timer, version = 0;
@@ -9,6 +10,7 @@ export function initOptimization(api, selectMeasures, openScenario) {
   const mode = $("pilot-mode");
   const objective = $("pilot-objective");
   const queues = initQueueSettings(api, schedule);
+  const batch = initBatch(api);
 
   function setValueMode() {
     const limited = mode.value === "limit";
@@ -48,6 +50,7 @@ export function initOptimization(api, selectMeasures, openScenario) {
   }
 
   function displayPlan(result, custom) {
+    batch.setCurrent(result.profile);
     const cycle = result.objective === "cycle";
     $("pilot-gain").textContent = number(result.gain_min);
     $("pilot-unit").textContent = cycle ? "мин цикла на заявку" : "мин работы на заявку";
@@ -87,6 +90,7 @@ export function initOptimization(api, selectMeasures, openScenario) {
     clearTimeout(timer);
     const current = ++version;
     plan = null;
+    batch.setCurrent(null);
     $("pilot-output").hidden = true;
     if (!value.validity.valid) {
       $("pilot-feedback").textContent = mode.value === "target" ? "Введите неотрицательное число минут." :
@@ -151,6 +155,7 @@ export function initOptimization(api, selectMeasures, openScenario) {
       $("pilot-output").hidden = true;
       $("pilot-feedback").textContent = "";
       resetChecks();
+      batch.reset();
     },
     show() { if (!plan) schedule(); },
     snapshot() {

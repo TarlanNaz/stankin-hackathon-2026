@@ -153,6 +153,27 @@
           </div>
         </section>
       </div>
+      <details id="batch-panel" class="comparison-sheet checks-panel">
+        <summary><span data-icon="layers">Пакетный расчёт</span><span class="icon-slot" data-icon="chevron" aria-hidden="true"></span></summary>
+        <p class="muted">Выберите JSON нескольких процессов. В ZIP войдут сценарии To-Be и общая таблица. Объём и ставка берутся из каждого файла.</p>
+        <div class="batch-tools">
+          <label>Условия <select id="batch-profile"><option value="current">Текущий пилот</option><option value="saved">Сохранённый профиль</option></select></label>
+          <button type="button" id="batch-save" data-icon="check">Запомнить текущие</button>
+          <button type="button" id="batch-forget" hidden>Забыть профиль</button>
+        </div>
+        <p id="batch-settings" class="batch-settings"></p>
+        <button type="button" class="primary" id="batch-upload" data-icon="folder">Выбрать файлы процессов</button>
+        <input id="batch-files" type="file" accept=".json,application/json" multiple hidden>
+        <p id="batch-status" class="muted" role="status"></p>
+        <div id="batch-output" hidden>
+          <div class="queue-table-wrap" role="region" aria-label="Результаты по файлам" tabindex="0">
+            <table class="batch-table"><caption>Цикл процесса, минут на заявку</caption>
+              <thead><tr><th scope="col">Файл</th><th scope="col">Результат</th><th scope="col">До</th><th scope="col">После</th></tr></thead>
+              <tbody id="batch-values"></tbody></table>
+          </div>
+          <button type="button" id="batch-download" data-icon="download">Скачать ZIP</button>
+        </div>
+      </details>
       <details id="queue-evidence" class="comparison-sheet checks-panel">
         <summary><span data-icon="wait">Замеры ожидания</span><span class="icon-slot" data-icon="chevron" aria-hidden="true"></span></summary>
         <p class="muted">Загрузите время готовности, начала работы и обязательные паузы по заявкам открытого процесса.</p>
