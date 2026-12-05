@@ -71,6 +71,11 @@ async function check(page) {
   await page.reload();
   await waitText(ui("effect"), /1\s*040\s*000/);
   assert.equal(await ui("volume").inputValue(), "2000");
+  const download = page.waitForEvent("download");
+  await ui("defense-deck").click();
+  const deck = await download;
+  assert.equal(deck.suggestedFilename(), "FiveDegrees-P001.pptx");
+  assert.equal(await deck.failure(), null);
 
   await ui("reset").click();
   await waitText(ui("scenario-name"), "Рабочий сценарий");

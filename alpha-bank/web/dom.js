@@ -47,6 +47,7 @@ const paths = {
   close: "m6 6 12 12M18 6 6 18",
   play: "m8 4 12 8-12 8z",
   list: "M4 7h2m3 0h11 M4 12h2m3 0h11 M4 17h2m3 0h11",
+  presentation: "M3 4h18 M5 4v12h14V4 M12 16v4 M8 21l4-3 4 3",
   layers: "m3 8 9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5",
   arrow: "M4 12h15m-5-5 5 5-5 5",
   bolt: "m13 2-8 12h6l-1 8 9-13h-7z"

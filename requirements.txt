@@ -1,2 +1,2 @@
-jsonschema>=4.20.0
+-r alpha-bank/requirements.txt
 pytest>=8.0.0

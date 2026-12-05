@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 
+from app.kpi import KpiRangeError, kpi_from_totals, metric_delta
 from app.validator import validate_process as check_process, validate_scenario_schema
 
 MANUAL = {"manual", "none"}
@@ -37,12 +38,14 @@ def step_times(step, override):
     return result
 
 
-def metrics(steps, context):
+def measure_steps(steps, context):
     active = math.fsum(step["processing_min"] for step in steps)
     waiting = math.fsum(step["waiting_min"] for step in steps)
-    hours = active * context["monthly_volume"] / 60
-    return {"active_minutes": active, "waiting_minutes": waiting, "cycle_minutes": active + waiting,
-            "monthly_labor_hours": hours, "monthly_labor_cost_rub": hours * context["hourly_cost_rub"]}
+    return kpi_from_totals(active, waiting, context["monthly_volume"], context["hourly_cost_rub"])
+
+
+def metrics(steps, context):
+    return measure_steps(steps, context).indicators()
 
 
 def validate_source(process):
@@ -92,23 +95,16 @@ def compare_validated(process, scenario=None):
                 raise InputError(f"Этап {sid} выполняется вручную. Сохраните исходное время работы или увеличьте его.")
             steps.append({**step, **times, "technology": edit.get("technology", "none"),
                           "rationale": edit.get("rationale", "Сохраняются исходные условия выполнения этапа.")})
-        before = metrics(process["steps"], context)
-        after = metrics(steps, context)
-        waiting_cut = math.fsum(max(0, original["waiting_min"] - projected["waiting_min"])
-                                for original, projected in zip(process["steps"], steps))
-        active = before["active_minutes"] - after["active_minutes"]
-        cycle = before["cycle_minutes"] - after["cycle_minutes"]
-        delta = {
-            "active_saved_per_case_min": active, "cycle_saved_per_case_min": cycle,
-            "active_reduction_percent": active / before["active_minutes"] * 100 if before["active_minutes"] else None,
-            "cycle_reduction_percent": cycle / before["cycle_minutes"] * 100 if before["cycle_minutes"] else None,
-            "monthly_labor_hours_saved": before["monthly_labor_hours"] - after["monthly_labor_hours"],
-            "gross_labor_saving_rub_per_month": before["monthly_labor_cost_rub"] - after["monthly_labor_cost_rub"],
-        }
+        baseline = measure_steps(process["steps"], context)
+        projected = measure_steps(steps, context)
+        before, after = baseline.indicators(), projected.indicators()
+        waiting_cut = math.fsum(max(0, original["waiting_min"] - edited["waiting_min"])
+                                for original, edited in zip(process["steps"], steps))
+        delta = metric_delta(baseline, projected).to_dict()
         sensitivity = {"planned_waiting_cut": waiting_cut, "cycle_without_waiting_cuts": after["cycle_minutes"] + waiting_cut}
-        if any(v is not None and not math.isfinite(v) for group in (before, after, delta, sensitivity) for v in group.values()):
+        if not all(math.isfinite(value) for value in sensitivity.values()):
             raise OverflowError
-    except OverflowError as error:
+    except (OverflowError, KpiRangeError) as error:
         raise InputError("Числа слишком велики для расчёта. Проверьте длительности, объём и ставку.") from error
     return {"scenario": scenario, "context": context, "steps": steps,
             "as_is": before, "to_be": after, "delta": delta, "sensitivity": sensitivity}
