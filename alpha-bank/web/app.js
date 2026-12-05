@@ -72,7 +72,7 @@ const optimization = initOptimization(api, selected => {
   $("apply-selected").focus();
   saveSession();
 }, plan => {
-  if (!replaceOK()) return;
+  if (!replaceOK(true)) return;
   run(async () => {
     const scenario = {...plan.scenario, comparison_context: state.result.scenario.comparison_context || {}};
     const result = await api("compare", {process: state.process, scenario});
@@ -177,9 +177,9 @@ async function loadProcess(raw, saved = {}) {
   renderResult();
 }
 
-function replaceOK() {
+function replaceOK(keepContext = false) {
   const s = state.result?.scenario;
-  return !s || (!s.step_overrides.length && !Object.keys(s.comparison_context || {}).length) ||
+  return !s || (!s.step_overrides.length && (keepContext || !Object.keys(s.comparison_context || {}).length)) ||
     window.confirm("Заменить текущий сценарий? Его можно сохранить кнопкой «Скачать JSON».");
 }
 

@@ -202,8 +202,13 @@ async function checkQueuePilot(page) {
   await text("pilot-gain", /^30$/);
   await text("pilot-range", "96");
   assert.equal(await ui("pilot-choose").isVisible(), false);
+  let prompts = 0;
+  const countPrompt = () => prompts++;
+  page.on("dialog", countPrompt);
   await ui("pilot-open").click();
   await text("scenario-name", "Пилот с учётом риска");
+  page.off("dialog", countPrompt);
+  assert.equal(prompts, 0);
   assert.equal(await ui("volume").inputValue(), "75");
   const scenario = await page.evaluate(() => JSON.parse(sessionStorage.getItem("fivedegrees.process.v1")).scenario);
   assert.equal(scenario.step_overrides[0].waiting_min, 450);
