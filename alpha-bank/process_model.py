@@ -2,15 +2,10 @@
 
 from __future__ import annotations
 
-import json
 import math
-from pathlib import Path
 
-from jsonschema import Draft202012Validator
+from app.validator import validate_process as check_process, validate_scenario_schema
 
-SCHEMAS = Path(__file__).with_name("schemas")
-PROCESS = Draft202012Validator(json.loads((SCHEMAS / "process.schema.json").read_text("utf-8-sig")))
-SCENARIO = Draft202012Validator(json.loads((SCHEMAS / "to_be.schema.json").read_text("utf-8-sig")))
 MANUAL = {"manual", "none"}
 
 
@@ -18,51 +13,12 @@ class InputError(ValueError):
     pass
 
 
-def validate_schema(data, validator):
-    error = next(validator.iter_errors(data), None)
-    if error is None:
-        return
-    path = error.json_path
-    key = error.validator
-    rule = error.validator_value
-    if key == "not":
-        fields = rule["required"]
-        message = f"выберите один способ задания времени: {fields[0]} или {fields[1]}"
-    elif key == "required":
-        missing = [field for field in rule if field not in error.instance]
-        message = "заполните обязательное поле " + ", ".join(missing)
-    elif key == "additionalProperties":
-        extra = sorted(set(error.instance) - error.schema["properties"].keys())
-        message = "лишние поля: " + ", ".join(extra)
-    elif key == "enum":
-        message = "допустимые значения: " + ", ".join(map(str, rule))
-    else:
-        messages = {
-            "minimum": f"минимальное значение {rule}",
-            "maximum": f"максимальное значение {rule}",
-            "minLength": "введите непустую строку",
-            "type": f"ожидается тип {rule}",
-            "minItems": f"нужно элементов не меньше {rule}",
-            "maxItems": f"допускается элементов не больше {rule}",
-            "uniqueItems": "значения должны быть уникальными",
-        }
-        message = messages.get(key, error.message)
-    raise InputError(f"{path}: {message}.")
-
-
-def validate_process(process):
-    validate_schema(process, PROCESS)
-    steps = process["steps"]
-    ids = [step["step_id"] for step in steps]
-    if len(set(ids)) != len(ids):
-        raise InputError("steps: идентификатор step_id каждого этапа должен быть уникальным.")
-    for i, step in enumerate(steps):
-        links = step["next_steps"]
-        for target in links:
-            if target not in ids:
-                raise InputError(f"Этап {ids[i]}, next_steps: неизвестный этап {target}.")
-        if links != ids[i + 1:i + 2]:
-            raise InputError(f"Этап {ids[i]}, next_steps: связи должны следовать порядку этапов в steps.")
+def require_valid(errors):
+    if errors:
+        messages = [f"{error.field}: {error.message}" for error in errors[:5]]
+        if len(errors) > len(messages):
+            messages.append(f"Ещё ошибок: {len(errors) - len(messages)}.")
+        raise InputError("\n".join(messages))
 
 
 def empty_scenario(process):
@@ -90,10 +46,10 @@ def metrics(steps, context):
 
 
 def compare(process, scenario=None):
-    validate_process(process)
+    require_valid(check_process(process).errors)
     if scenario is None:
         scenario = empty_scenario(process)
-    validate_schema(scenario, SCENARIO)
+    require_valid(validate_scenario_schema(scenario))
     if scenario["process_id"] != process["process_id"]:
         raise InputError(f"process_id: сценарий относится к другому процессу ({scenario['process_id']}).")
 

@@ -189,7 +189,7 @@ form label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 }
 form input, form select, form textarea { display: block; width: 100%; font-weight: 400; margin: 4px 0 0; padding: 8px 9px }
 textarea { resize: vertical }
 #status { font-size: 14px; margin: 14px 0; color: var(--green) }
-.error { background: #fff1f2; border-left: 3px solid #b23c57; padding: 9px 13px; margin: 12px 0 0; font-size: 14px; overflow-wrap: anywhere }
+.error { white-space: pre-line; background: #fff1f2; border-left: 3px solid #b23c57; padding: 9px 13px; margin: 12px 0 0; font-size: 14px; overflow-wrap: anywhere }
 dialog { width: min(660px,94vw); max-height: 91vh; color: var(--ink); border: 1px solid var(--line); border-radius: 15px; padding: 22px 26px }
 dialog::backdrop { background: #16112077 }
 .dialog-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 10px }

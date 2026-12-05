@@ -6,8 +6,9 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(APP))
+sys.path.insert(0, str(APP.parent))
 
-from app import dispatch, read_json
+from app.server import dispatch, read_json
 from process_model import InputError, compare, empty_scenario
 from recommendations.recommendations import analyze_process
 from scenario_adapter import scenario_from_selection
@@ -153,6 +154,22 @@ class PublicAcceptance(unittest.TestCase):
 
 
 class IntegrationEdges(unittest.TestCase):
+    def test_import_reports_multiple_fields_from_the_shared_validator(self):
+        process = fixture("P001")
+        process["monthly_volume"] = 0
+        process["steps"][0]["waiting_min"] = -1
+        with self.assertRaises(InputError) as caught:
+            dispatch("/api/open", {"process": process})
+        self.assertIn("monthly_volume", str(caught.exception))
+        self.assertIn("steps[0].waiting_min", str(caught.exception))
+
+    def test_schemas_match_the_case_files(self):
+        for name in ("process.schema.json", "to_be.schema.json"):
+            with self.subTest(schema=name):
+                official = json.loads((APP / "schemas" / name).read_text("utf-8-sig"))
+                shared = json.loads((APP.parent / "app" / "schemas" / name).read_text("utf-8-sig"))
+                self.assertEqual(official, shared)
+
     def test_reopening_a_saved_scenario_revalidates_its_context(self):
         process, scenario = fixture("P001"), fixture("scenario_P001_to_be")
         scenario["comparison_context"] = {"monthly_volume": 2000, "hourly_cost_rub": 1500}
