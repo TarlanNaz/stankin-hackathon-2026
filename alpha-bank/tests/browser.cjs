@@ -247,6 +247,50 @@ async function checkQueuePilot(page) {
   assert.equal(await ui("queue-example").getAttribute("hidden"), "");
 }
 
+async function checkBatch(page) {
+  const ui = id => page.locator("#" + id);
+  const text = (id, value) => ui(id).filter({hasText: value}).waitFor();
+  await ui("process-file").setInputFiles(example("P002"));
+  await text("process-id", "P002");
+  await page.locator('[data-tab="optimize"]').click();
+  await ui("pilot-risk").locator("summary").click();
+  await ui("queue-failures").fill("1");
+  await text("pilot-gain", /^18$/);
+  await ui("batch-panel").locator("summary").click();
+  await ui("batch-save").click();
+  await text("batch-status", "сохранён");
+  await page.reload();
+  await text("process-id", "P002");
+  await page.locator('[data-tab="optimize"]').click();
+  await ui("batch-panel").locator("summary").click();
+  assert.equal(await ui("batch-profile").inputValue(), "saved");
+  await text("batch-settings", "очередей под риском — 1");
+  const source = require("node:fs").readFileSync(example("P002"));
+  const files = [1, 2, 3].map(i => {
+    const name = "P00" + i;
+    return {name: name + ".json", mimeType: "application/json", buffer: require("node:fs").readFileSync(example(name))};
+  });
+  files.push({name: "copy.json", mimeType: "application/json", buffer: source},
+             {name: "broken.json", mimeType: "application/json", buffer: Buffer.from("{")});
+  await ui("batch-files").setInputFiles(files);
+  await text("batch-status", "сценариев — 3");
+  assert.deepEqual(await ui("batch-values").locator("tr").nth(1).locator("td").allTextContents(), ["Готово", "680", "662"]);
+  await text("batch-values", "Без изменений");
+  await text("batch-values", "Повтор строки 2");
+  await text("batch-values", "Некорректный JSON");
+  const download = page.waitForEvent("download");
+  await ui("batch-download").click();
+  const file = await download;
+  assert.equal(file.suggestedFilename(), "FiveDegrees-pilots.zip");
+  assert.equal(await file.failure(), null);
+  const bytes = require("node:fs").readFileSync(await file.path());
+  assert.equal(bytes.readUInt32LE(0), 0x04034b50);
+  await ui("batch-forget").click();
+  assert.equal(await ui("batch-profile").inputValue(), "current");
+  assert.equal(await ui("batch-output").isVisible(), false);
+  await text("pilot-gain", /^18$/);
+}
+
 (async () => {
   const browser = await firefox.launch();
   try {
@@ -258,6 +302,7 @@ async function checkQueuePilot(page) {
     await check(page);
     await checkOptimization(page);
     await checkQueuePilot(page);
+    await checkBatch(page);
     assert.deepEqual(errors, []);
     console.log("Browser checks passed");
   } finally {

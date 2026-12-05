@@ -283,6 +283,17 @@ legend { font-size: 14px; font-weight: 600 }
 .queue-table th:first-child { text-align: left }
 .queue-table td, .queue-table th:not(:first-child) { text-align: right }
 #queue-output h3 { margin: 12px 0 3px }
+.batch-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.batch-tools label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px }
+.batch-tools select { max-width: 100% }
+.batch-settings { color: var(--accent); font-size: 13px; font-weight: 650; margin: 12px 0 }
+.batch-table { width: 100%; font-variant-numeric: tabular-nums }
+.batch-table caption { color: var(--muted); text-align: left; font-size: 12px; padding: 5px 0 }
+.batch-table th, .batch-table td { overflow-wrap: anywhere }
+.batch-table th:first-child, .batch-table td:nth-child(2), .batch-table thead th:nth-child(2) { text-align: left }
+.batch-table td:nth-child(n+3), .batch-table thead th:nth-child(n+3) { text-align: right }
+.batch-table small { display: block; color: var(--muted) }
+#batch-download { margin-top: 12px }
 .checks-panel { margin-top: 16px }
 .checks-panel summary, .checks-panel summary > span, .checks-head { display: flex; align-items: center; gap: 9px }
 .checks-panel summary { justify-content: space-between; font-weight: 650; color: var(--ink); font-size: 17px }
