@@ -23,17 +23,17 @@ function saveSession() {
   }
 }
 
-async function api(action, payload) {
+async function api(action, payload, format = "json") {
   const response = await fetch("/api/" + action, {
     method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
   });
-  const result = await response.json();
   if (!response.ok) {
+    const result = await response.json();
     const error = new Error(result.error || "Не удалось выполнить расчёт.");
     error.status = response.status;
     throw error;
   }
-  return result;
+  return format === "blob" ? response.blob() : response.json();
 }
 
 async function exampleFile(name) {
@@ -337,16 +337,26 @@ $("apply-selected").onclick = () => {
     setStatus("Сценарий собран из выбранных мер.");
   });
 };
-$("export").onclick = () => {
-  const s = state.result.scenario;
-  const url = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2) + "\n"], {type: "application/json"}));
+function downloadFile(blob, name) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = (state.process.process_id + "-" + s.scenario_id).replace(/[^\p{L}\p{N}_.-]/gu, "_") + ".json";
+  link.download = name.replace(/[^\p{L}\p{N}_.-]/gu, "_");
   link.click();
-  setStatus("JSON сценария подготовлен к скачиванию.");
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+$("export").onclick = () => {
+  const s = state.result.scenario;
+  downloadFile(new Blob([JSON.stringify(s, null, 2) + "\n"], {type: "application/json"}),
+    state.process.process_id + "-" + s.scenario_id + ".json");
+  setStatus("JSON сценария подготовлен к скачиванию.");
 };
+$("defense-deck").onclick = () => run(async () => {
+  const {process, result} = state;
+  const file = await api("defense-deck", {process, scenario: result.scenario}, "blob");
+  downloadFile(file, "FiveDegrees-" + process.process_id + ".pptx");
+  setStatus("В презентацию добавлен слайд с текущим расчётом.");
+});
 $("pin-variant").onclick = () => {
   const {scenario, to_be} = state.result;
   const label = ($("variant-label").value.trim() || scenario.name).slice(0, 64);

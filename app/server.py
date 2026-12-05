@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / "alpha-bank"
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
+from app.defense import CONTENT_TYPE as PPTX_TYPE, comparison_deck
 from check_order import analyze_checks
 from pilot_batch import build_pilot, profile_from, run_batch
 from queue_events import analyze_queue_events
@@ -73,13 +74,14 @@ def dispatch(path, data):
     process = data["process"]
     if isinstance(process, str):
         process = read_json(process.encode("utf-8"))
-    if path == "/api/compare":
+    if path in ("/api/compare", "/api/defense-deck"):
         scenario = data.get("scenario")
         if isinstance(scenario, str):
             scenario = read_json(scenario.encode("utf-8"))
             if scenario is None:
                 raise InputError("Сценарий должен содержать объект JSON.")
-        return compare(process, scenario)
+        result = compare(process, scenario)
+        return comparison_deck(process, result) if path == "/api/defense-deck" else result
     validate_source(process)
     if path == "/api/open":
         baseline = compare_validated(process, data.get("scenario"))
@@ -126,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {"/api/open", "/api/compare", "/api/propose", "/api/pilot", "/api/pilot-batch", "/api/check-order", "/api/queue-events"}:
+        if path not in {"/api/open", "/api/compare", "/api/defense-deck", "/api/propose", "/api/pilot", "/api/pilot-batch", "/api/check-order", "/api/queue-events"}:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         try:
@@ -136,7 +138,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.json_response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": f"Пустой запрос или превышен лимит {limit // 1048576} МБ."})
                 return
             result = dispatch(path, read_json(self.rfile.read(length)))
-            self.json_response(HTTPStatus.OK, result)
+            if path == "/api/defense-deck":
+                self.respond(HTTPStatus.OK, PPTX_TYPE, result)
+            else:
+                self.json_response(HTTPStatus.OK, result)
         except (ValueError, RecursionError, OverflowError) as error:
             message = str(error) if isinstance(error, InputError) else "Проверьте размер и вложенность значений JSON."
             self.json_response(HTTPStatus.BAD_REQUEST, {"error": message})
