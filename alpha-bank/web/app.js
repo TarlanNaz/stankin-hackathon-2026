@@ -41,11 +41,18 @@ async function exampleFile(name) {
   return response.text();
 }
 
+let statusTimer;
+function setStatus(message) {
+  clearTimeout(statusTimer);
+  $("status").textContent = message;
+  if (message) statusTimer = setTimeout(() => { $("status").textContent = ""; }, 5500);
+}
+
 async function run(action) {
   if (busy) return;
   busy = true;
   $("error").hidden = true;
-  $("status").textContent = "";
+  setStatus("");
   try {
     await action();
   } catch (error) {
@@ -168,7 +175,7 @@ function openEditor(id) {
     await recalculate({...current, step_overrides: overrides});
     state.mode = "to_be";
     renderMap();
-    $("status").textContent = edit ? "Параметры этапа сохранены." : "Исходные параметры этапа восстановлены.";
+    setStatus(edit ? "Параметры этапа сохранены." : "Исходные параметры этапа восстановлены.");
   });
 }
 
@@ -255,12 +262,12 @@ function upload(trigger, field, onFile) {
 upload("open-process", "process-file", loadProcess);
 upload("open-scenario", "scenario-file", async raw => {
   await recalculate(raw);
-  $("status").textContent = "Сценарий загружен.";
+  setStatus("Сценарий загружен.");
 });
 $("reference").onclick = () => {
   if (replaceOK()) run(async () => {
     await recalculate(await exampleFile(state.exampleScenario));
-    $("status").textContent = "Применены учебные допущения организаторов.";
+    setStatus("Применены учебные допущения организаторов.");
   });
 };
 $("reset").onclick = () => {
@@ -268,7 +275,7 @@ $("reset").onclick = () => {
     await recalculate(null);
     state.selected.clear();
     renderFindings();
-    $("status").textContent = "Восстановлены исходные времена, объём и ставка.";
+    setStatus("Восстановлены исходные времена, объём и ставка.");
   });
 };
 $("context-form").onsubmit = e => {
@@ -277,14 +284,14 @@ $("context-form").onsubmit = e => {
     await recalculate({...state.result.scenario, comparison_context: {
       monthly_volume: $("volume").valueAsNumber, hourly_cost_rub: $("rate").valueAsNumber
     }});
-    $("status").textContent = "Обе колонки пересчитаны.";
+    setStatus("Обе колонки пересчитаны.");
   });
 };
 $("reset-context").onclick = () => run(async () => {
   const scenario = {...state.result.scenario};
   delete scenario.comparison_context;
   await recalculate(scenario);
-  $("status").textContent = "Исходные объём и ставка восстановлены.";
+  setStatus("Исходные объём и ставка восстановлены.");
 });
 $("select-all").onclick = () => {
   const all = state.report.findings.flatMap(f => f.measures.map(m => JSON.stringify([f.step_id, m.technology])));
@@ -303,7 +310,7 @@ $("apply-selected").onclick = () => {
     state.mode = "to_be";
     renderResult();
     showTab("compare");
-    $("status").textContent = "Сценарий собран из выбранных мер.";
+    setStatus("Сценарий собран из выбранных мер.");
   });
 };
 $("export").onclick = () => {
@@ -313,7 +320,7 @@ $("export").onclick = () => {
   link.href = url;
   link.download = (state.process.process_id + "-" + s.scenario_id).replace(/[^\p{L}\p{N}_.-]/gu, "_") + ".json";
   link.click();
-  $("status").textContent = "JSON сценария подготовлен к скачиванию.";
+  setStatus("JSON сценария подготовлен к скачиванию.");
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 };
 $("pin-variant").onclick = () => {

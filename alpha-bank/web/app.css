@@ -157,6 +157,7 @@ button.text-btn:hover:not(:disabled) { text-decoration: underline; background: t
 .measure-choice strong { font-size: 13px; font-weight: 600 }
 .measure-choice .icon { width: 15px; color: var(--accent) }
 .estimate { white-space: nowrap; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums }
+.estimate small { font-size: inherit; font-weight: 400 }
 .evidence summary { display: grid; place-items: center; position: absolute; top: 5px; right: 4px; width: 31px; height: 31px; border-radius: 5px }
 .evidence summary::-webkit-details-marker { display: none }
 .evidence summary:hover { background: #e9e3f3 }
@@ -235,7 +236,8 @@ th:first-child { text-align: left } thead th { color: var(--muted); font-size: 1
 form label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 }
 form input, form select, form textarea { display: block; width: 100%; font-weight: 400; margin: 4px 0 0; padding: 8px 9px }
 textarea { resize: vertical }
-#status { font-size: 14px; margin: 14px 0; color: var(--green) }
+#status { position: fixed; z-index: 6; inset-inline-end: max(16px, calc((100% - 1216px) / 2)); bottom: 14px; max-width: min(390px, calc(100vw - 32px)); pointer-events: none; font-size: 13px; color: var(--ink) }
+#status:not(:empty) { padding: 9px 13px; border: 1px solid #c6dbcf; border-radius: 8px; background: #f0f8f2; box-shadow: 0 2px 9px #202d2110 }
 .error { white-space: pre-line; background: #fff1f2; border-left: 3px solid #b23c57; padding: 9px 13px; margin: 12px 0 0; font-size: 14px; overflow-wrap: anywhere }
 dialog { width: min(660px,94vw); max-height: 91vh; color: var(--ink); border: 1px solid var(--line); border-radius: 15px; padding: 22px 26px }
 dialog::backdrop { background: #16112077 }

@@ -172,6 +172,7 @@ export function drawFindings(process, report, selected, onSelection) {
       if (h) {
         const estimate = element("span", number(h.before_min) + " → " + number(h.after_min) + " мин", "estimate");
         estimate.title = (h.field === "waiting_min" ? "Ожидание" : "Работа") + " по гипотезе";
+        estimate.prepend(element("small", "Гипотеза "));
         label.append(estimate);
       }
       const details = element("details", undefined, "evidence");
