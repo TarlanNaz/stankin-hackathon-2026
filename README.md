@@ -4,7 +4,7 @@
 
 Локальное веб-приложение для бизнес-аналитика. Загрузите описание процесса в JSON, найдите этап, где заявки ждут дольше всего, и проверьте, как изменение этого этапа повлияет на время, трудозатраты и стоимость. В контрольном примере P001 заявка проходит шесть этапов за 313 минут. Из них 245 минут приходятся на ожидание.
 
-[Смотреть демо · 1 мин 40 с](alpha-bank/demo/walkthrough.mp4) · [Скачать презентацию](https://raw.githubusercontent.com/TarlanNaz/stankin-hackathon-2026/main/alpha-bank/demo/FiveDegrees.pptx) · [Критерии и порядок сдачи](docs/submission.md)
+[Скачать демо · MP4 · 1 мин 40 с](https://raw.githubusercontent.com/TarlanNaz/stankin-hackathon-2026/main/alpha-bank/demo/walkthrough.mp4) · [Скачать презентацию](https://raw.githubusercontent.com/TarlanNaz/stankin-hackathon-2026/main/alpha-bank/demo/FiveDegrees.pptx) · [Критерии и порядок сдачи](docs/submission.md)
 
 ![Карта P001. Согласование решения занимает 10 минут работы и 120 минут ожидания. Справа указаны руководитель и требование ручного исполнения.](docs/screenshots/process-map.png)
 
@@ -35,7 +35,7 @@ python3 -m venv .venv
 
 ## Повторить демонстрацию
 
-В ролике показана смена реквизитов поставщика. В файле три этапа, объём — 600 заявок в месяц, ставка — 1 200 ₽/ч. [Скачать видео с русской озвучкой и субтитрами](https://raw.githubusercontent.com/TarlanNaz/stankin-hackathon-2026/main/alpha-bank/demo/walkthrough.mp4) · [JSON из демо](alpha-bank/demo/bank-details.json)
+В ролике с русской озвучкой и субтитрами показана смена реквизитов поставщика. В файле три этапа, объём — 600 заявок в месяц, ставка — 1 200 ₽/ч. [JSON из демо](alpha-bank/demo/bank-details.json)
 
 | Время | Действие | Что проверить |
 | --- | --- | --- |
