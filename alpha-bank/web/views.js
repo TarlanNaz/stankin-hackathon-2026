@@ -1,7 +1,11 @@
 import {$, element, icon, line, number, policies, technologies} from "./dom.js";
 
-const approaches = {api: "Интеграция по API", rules: "Формальные правила", rpa: "RPA", ml: "Модель ML",
-  genai: "Работа с документами", workflow: "Организация очереди", manual: "Ручной этап"};
+const approaches = {
+  api: ["Передавать данные через API", "layers"], rules: ["Сверять по правилам", "rules"],
+  rpa: ["Автоматизировать ввод", "inbox"], ml: ["Проверить модель прогноза", "chart"],
+  genai: ["Готовить черновик с проверкой", "file"], workflow: ["Пересмотреть очередь", "wait"],
+  manual: ["Сохранить ручной этап", "person"]
+};
 
 const stepIcons = {
   data_entry: "inbox", document_analysis: "file", rule_check: "rules", data_lookup: "search",
@@ -99,41 +103,63 @@ export function drawMap(state, choose, edit) {
 }
 
 export function drawFindings(report, selected, onSelection) {
-  $("analysis-summary").textContent = report.summary;
-  document.querySelector(".selection").hidden = !report.findings.length;
+  const hasFindings = report.findings.length > 0;
+  $("analysis-summary").textContent = hasFindings ? "" : report.summary;
+  document.querySelector(".selection").hidden = !hasFindings;
   const list = $("finding-list");
   list.replaceChildren();
-  let idx = 0;
+  list.hidden = !hasFindings;
+  let index = 0;
   for (const finding of report.findings) {
     const article = element("article", undefined, "finding");
-    article.append(element("h3", finding.step_name), element("p", finding.signals.map(s => s.explanation).join(" "), "signals"),
-      element("p", finding.constraint, "signals"));
-    for (const m of finding.measures) {
-      const key = JSON.stringify([finding.step_id, m.technology]);
+    const facts = element("div", undefined, "finding-facts");
+    facts.append(element("h3", finding.step_name));
+    const signals = element("div", undefined, "signals");
+    for (const signal of finding.signals) {
+      const waiting = signal.kind === "waiting";
+      const tag = element("span", (waiting ? "Ожидание " : "Работа ") + number(signal.minutes) + " мин");
+      tag.prepend(icon(waiting ? "wait" : "work"));
+      tag.title = signal.explanation;
+      signals.append(tag);
+    }
+    facts.append(signals);
+    const measures = element("div", undefined, "finding-measures");
+    for (const measure of finding.measures) {
+      const key = JSON.stringify([finding.step_id, measure.technology]);
       const row = element("div", undefined, "measure");
       const check = element("input");
       check.type = "checkbox";
-      check.id = "measure-" + (++idx);
+      check.id = "measure-" + (++index);
       check.checked = selected.has(key);
       check.onchange = () => onSelection(key, check.checked);
-      const body = element("div");
-      const label = element("label");
+      const label = element("label", undefined, "measure-choice");
       label.htmlFor = check.id;
-      label.append(element("strong", approaches[m.technology]), document.createTextNode(" — " + m.action));
-      body.append(label);
-      if (m.hypothesis) {
-        const h = m.hypothesis;
-        const field = h.field === "waiting_min" ? "Ожидание" : "Работа";
-        body.append(element("p", field + ": " + number(h.before_min) + " → " + number(h.after_min) + " мин по гипотезе.", "muted"));
+      const [title, symbol] = approaches[measure.technology];
+      const name = element("strong", title);
+      name.prepend(icon(symbol));
+      label.append(check, name);
+      const h = measure.hypothesis;
+      if (h) {
+        const estimate = element("span", number(h.before_min) + " → " + number(h.after_min) + " мин", "estimate");
+        estimate.title = (h.field === "waiting_min" ? "Ожидание" : "Работа") + " по гипотезе";
+        label.append(estimate);
       }
-      const details = element("details");
-      details.append(element("summary", "Основание и проверка"), line("Почему подходит", m.rationale));
-      if (m.hypothesis) details.append(line("Допущение", m.hypothesis.assumption));
-      details.append(line("Риск", m.risk), line("Как проверить на пилоте", m.pilot_check));
-      body.append(details);
-      row.append(check, body);
-      article.append(row);
+      const details = element("details", undefined, "evidence");
+      const toggle = element("summary");
+      toggle.setAttribute("aria-label", "Обоснование меры «" + title + "»");
+      toggle.title = "Обоснование, ограничения и риск";
+      toggle.append(icon("chevron"));
+      const body = element("div", undefined, "evidence-body");
+      body.append(line("Признаки", finding.signals.map(s => s.explanation).join(" ")),
+        line("Что изменить", measure.action), line("Почему подходит", measure.rationale),
+        line("Ограничение", finding.constraint));
+      if (h) body.append(line("Допущение", h.assumption));
+      body.append(line("Риск", measure.risk), line("Проверка на пилоте", measure.pilot_check));
+      details.append(toggle, body);
+      row.append(label, details);
+      measures.append(row);
     }
+    article.append(facts, measures);
     list.append(article);
   }
 }

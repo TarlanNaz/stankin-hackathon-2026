@@ -87,8 +87,8 @@ function updateSelection() {
   const count = state.selected.size;
   const total = state.report.findings.reduce((n, f) => n + f.measures.length, 0);
   $("apply-selected").disabled = count === 0;
-  $("selection-count").textContent = "Выбрано мер: " + count + " из " + total;
-  $("select-all").textContent = count === total ? "Снять выбор" : "Выбрать все меры";
+  $("selection-count").textContent = "Выбрано " + count + " / " + total;
+  $("select-all").textContent = count === total ? "Снять выбор" : "Выбрать все";
 }
 
 function renderFindings() {

@@ -11,6 +11,16 @@ async function check(page) {
   const waitText = (locator, text) => locator.filter({ hasText: text }).waitFor();
   await page.goto(base);
   await waitText(ui("process-id"), "P001");
+  await tab("findings");
+  const measure = page.locator(".measure").first();
+  assert.equal(await ui("apply-selected").isDisabled(), true);
+  await measure.locator("summary").click();
+  await waitText(measure.locator(".evidence-body"), "Риск");
+  await measure.getByRole("checkbox").check();
+  await waitText(ui("selection-count"), "Выбрано 1");
+  await ui("apply-selected").click();
+  await waitText(ui("status"), "Сценарий собран");
+  assert.equal(await ui("compare").isVisible(), true);
   await tab("compare");
   await ui("reference").click();
   await waitText(ui("effect"), /520\s*000/);
@@ -32,6 +42,11 @@ async function check(page) {
   await waitText(ui("process-id"), "P002");
   await tab("compare");
   assert.equal(await ui("reference").isVisible(), false);
+  await ui("example").selectOption("P003");
+  await waitText(ui("process-id"), "P003");
+  await tab("findings");
+  assert.equal(await ui("apply-selected").isVisible(), false);
+  assert.ok((await ui("analysis-summary").innerText()).trim().length > 0);
 }
 
 (async () => {

@@ -113,12 +113,41 @@ button.primary:hover:not(:disabled) { background: #45308b }
 button.text-btn { border: 0; background: transparent; padding-inline: 0; color: var(--accent) }
 button.text-btn:hover:not(:disabled) { text-decoration: underline; background: transparent }
 .selection span, #context-source { font-size: 13px; color: var(--muted) }
-.finding { padding: 16px 0; border-top: 1px solid var(--line) }
-.finding .signals { font-size: 14px; color: var(--muted); margin: 6px 0 }
-.measure { display: grid; grid-template-columns: 19px 1fr; gap: 10px; margin: 10px 0; align-items: start }
-.measure input { width: 17px; height: 17px; margin: 3px 0 0; accent-color: var(--accent) }
-.measure strong { color: var(--accent); font-size: 14px }
-.measure label { cursor: pointer; display: block; font-size: 14px }
+#finding-list { border: 1px solid var(--line); background: white; border-radius: 14px; padding: 0 22px }
+.findings-head .actions { margin: 0 }
+#analysis-summary:not(:empty) { max-width: 62ch; padding: 16px 21px; border-left: 4px solid var(--work); background: white }
+.finding { display: grid; grid-template-columns: minmax(180px, .72fr) minmax(0, 1.28fr); gap: 20px; align-items: start; padding: 15px 0 }
+.finding + .finding { border-top: 1px solid var(--line) }
+.finding h3 { font-size: 16px; margin: 2px 0 6px }
+.signals, .signals span, .measure-choice strong { display: flex; align-items: center; gap: 7px }
+.signals { gap: 6px 12px; flex-wrap: wrap }
+.signals span { color: var(--muted); font-size: 12px }
+.signals .icon { width: 14px; height: 14px }
+.measure { position: relative; border: 1px solid #e6e2ec; border-radius: 8px; background: #faf9fc; overflow: clip }
+.measure + .measure { margin-top: 5px }
+.measure:has(input:checked) { border-color: #baaadf; background: #f3effa }
+.measure-choice { min-height: 43px; padding: 8px 41px 8px 10px; cursor: pointer; display: grid; grid-template-columns: 17px minmax(0,1fr) auto; align-items: center; gap: 10px }
+.measure-choice input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent) }
+.measure-choice strong { font-size: 13px; font-weight: 600 }
+.measure-choice .icon { width: 15px; color: var(--accent) }
+.estimate { white-space: nowrap; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums }
+.evidence summary { display: grid; place-items: center; position: absolute; top: 5px; right: 4px; width: 31px; height: 31px; border-radius: 5px }
+.evidence summary::-webkit-details-marker { display: none }
+.evidence summary:hover { background: #e9e3f3 }
+.evidence[open] summary .icon { transform: rotate(180deg) }
+.evidence-body { margin: 0 12px 10px 36px; border-top: 1px solid var(--line); padding-top: 5px }
+.evidence .detail-line { font-size: 13px; line-height: 1.5 }
+@media (max-width: 760px) {
+  .findings-head { align-items: start; flex-wrap: wrap }
+  #finding-list { padding: 0 12px }
+  .finding { grid-template-columns: 1fr; gap: 8px; padding: 12px 0 }
+}
+@media (max-width: 540px) {
+  .findings-head .actions { gap: 6px }
+  .selection button { font-size: 12px; padding: 6px 8px }
+  .measure-choice { grid-template-columns: 16px minmax(0,1fr); gap: 1px 7px }
+  .estimate { grid-column: 2; padding-left: 22px }
+}
 details { font-size: 14px } summary { cursor: pointer; color: var(--accent) }
 details p { margin: 7px 0; max-width: 80ch }
 .stage-details { margin-top: 10px }
