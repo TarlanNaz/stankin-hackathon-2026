@@ -98,13 +98,13 @@
     <form id="edit-form">
       <header class="dialog-head"><div><span class="muted">Параметры To-Be</span><h2 id="edit-name"></h2></div><button type="button" id="close-edit" data-icon="close" aria-label="Закрыть" title="Закрыть"></button></header>
       <p id="edit-policy"></p><p id="edit-error" role="alert" class="error" hidden></p>
-      <div class="edit-grid">
-        <label>Технология<select id="edit-tech"></select></label>
+      <label>Технология<select id="edit-tech"></select></label>
+      <label>Почему подходит<textarea id="edit-why" rows="2" required></textarea></label>
+      <details class="review-control" id="edit-review"><summary>Участие человека</summary>
         <label>Кто и как проверяет<input id="edit-human" type="text"></label>
-      </div>
-      <label>Обоснование технологии<textarea id="edit-why" rows="2" required></textarea></label>
+      </details>
       <div class="edit-grid" id="time-fields"></div>
-      <div class="actions"><button type="submit" class="primary">Сохранить этап</button><button type="button" id="clear-step">Вернуть исходный этап</button></div>
+      <div class="actions"><button type="submit" class="primary" data-icon="check">Сохранить этап</button><button type="button" id="clear-step">Вернуть исходный этап</button></div>
     </form>
   </dialog>
 </body>

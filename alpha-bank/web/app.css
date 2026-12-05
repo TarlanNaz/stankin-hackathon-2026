@@ -195,6 +195,8 @@ dialog::backdrop { background: #16112077 }
 .dialog-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 10px }
 #close-edit { width: 33px; height: 33px; padding: 0 }
 #edit-policy { color: var(--muted); font-size: 13px }
+.review-control { padding-block: 6px; border-bottom: 1px solid var(--line); margin-bottom: 8px }
+.review-control summary { width: fit-content }
 .edit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
 fieldset { min-width: 0; margin: 7px 0; padding: 5px 10px; border: 1px solid var(--line); border-radius: 7px }
 legend { font-size: 14px; font-weight: 600 }

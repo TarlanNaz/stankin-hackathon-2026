@@ -27,8 +27,13 @@ for (const [key, name] of fields) {
   const why = element("textarea");
   why.rows = 2;
   const valueLabel = labeled("Значение", value);
+  const caption = valueLabel.firstChild;
   const whyLabel = labeled("Допущение", why);
   mode.onchange = () => {
+    const manualWork = key === "processing" && activeStep?.automation_policy === "manual_only";
+    const original = activeStep?.processing_min || 0;
+    value.min = manualWork && original > 0 ? (mode.value === "factor" ? 1 : original) : 0;
+    caption.textContent = mode.value === "factor" ? "Коэффициент к As-Is" : "Минуты на заявку";
     value.required = why.required = Boolean(mode.value);
     valueLabel.hidden = whyLabel.hidden = !mode.value;
   };
@@ -51,10 +56,14 @@ export function editStep(step, override, onSave) {
   tech.value = override.technology || (step.automation_policy === "manual_only" ? "manual" : "none");
   $("edit-why").value = override.rationale || "";
   $("edit-human").value = override.human_control || "";
+  const review = $("edit-review");
+  review.open = Boolean(override.human_control);
   tech.onchange = () => {
     $("edit-human").required = tech.value === "ocr_llm_human_review" ||
       (step.automation_policy === "human_review" && !["none", "manual"].includes(tech.value));
+    if ($("edit-human").required) review.open = true;
   };
+  $("edit-human").oninvalid = () => { review.open = true; };
   tech.onchange();
   for (const [key, name] of fields) {
     const {mode, value, why, legend} = controls.get(key);
