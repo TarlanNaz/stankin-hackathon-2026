@@ -135,3 +135,19 @@ def test_p16_reset_restores_as_is_and_context():
     assert reset.as_is.monthly_volume == 1000
     assert reset.as_is.hourly_cost_rub == 1200.0
     assert process.to_dict() == original_snapshot
+
+def test_web_and_typed_api_agree_on_the_full_comparison():
+    from app.server import dispatch
+
+    process = load_json_file(EXAMPLES / "P001.json")
+    scenario = load_json_file(EXAMPLES / "scenario_P001_to_be.json")
+    scenario["comparison_context"] = {"monthly_volume": 350, "hourly_cost_rub": 750}
+
+    web = dispatch("/api/compare", {"process": process, "scenario": scenario})
+    typed = evaluate_scenario(build_process(process), build_scenario(scenario))
+
+    assert web["as_is"] == typed.as_is.indicators()
+    assert web["to_be"] == typed.to_be.indicators()
+    assert web["delta"] == typed.delta.to_dict()
+    assert web["context"] == scenario["comparison_context"]
+    assert web["delta"]["waiting_saved_per_case_min"] == 39

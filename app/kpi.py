@@ -12,6 +12,10 @@ from app.models import (
 from app.scenario import apply_scenario
 
 
+class KpiRangeError(ValueError):
+    """The projected times or costs exceed the supported numeric range."""
+
+
 def resolve_context(
     process: Process,
     comparison_context: Optional[ComparisonContext] = None,
@@ -43,6 +47,15 @@ def calculate_kpi(
 
     active_minutes = math.fsum(step.processing_min for step in process.steps)
     waiting_minutes = math.fsum(step.waiting_min for step in process.steps)
+    return kpi_from_totals(active_minutes, waiting_minutes, volume, rate)
+
+
+def kpi_from_totals(
+    active_minutes: float,
+    waiting_minutes: float,
+    volume: int,
+    rate: float,
+) -> KpiMetrics:
     cycle_minutes = active_minutes + waiting_minutes
     monthly_labor_hours = volume * active_minutes / 60.0
     monthly_labor_cost_rub = monthly_labor_hours * rate
@@ -55,7 +68,7 @@ def calculate_kpi(
         monthly_labor_cost_rub,
     )
     if not all(math.isfinite(value) for value in values):
-        raise ValueError("Числа выходят за допустимые пределы расчёта")
+        raise KpiRangeError("Числа выходят за допустимые пределы расчёта")
 
     return KpiMetrics(
         active_minutes=active_minutes,
@@ -77,6 +90,15 @@ def compare_kpi(
     as_is_metrics = calculate_kpi(as_is_process, volume, rate)
     to_be_metrics = calculate_kpi(to_be_process, volume, rate)
 
+    return KpiComparison(
+        as_is=as_is_metrics,
+        to_be=to_be_metrics,
+        delta=metric_delta(as_is_metrics, to_be_metrics),
+        is_custom_context=is_custom,
+    )
+
+
+def metric_delta(as_is_metrics: KpiMetrics, to_be_metrics: KpiMetrics) -> KpiDelta:
     active_saved = as_is_metrics.active_minutes - to_be_metrics.active_minutes
     waiting_saved = as_is_metrics.waiting_minutes - to_be_metrics.waiting_minutes
     cycle_saved = as_is_metrics.cycle_minutes - to_be_metrics.cycle_minutes
@@ -94,7 +116,11 @@ def compare_kpi(
         else None
     )
 
-    delta = KpiDelta(
+    if any(value is not None and not math.isfinite(value)
+           for value in (active_reduction_percent, cycle_reduction_percent)):
+        raise KpiRangeError("Числа выходят за допустимые пределы расчёта")
+
+    return KpiDelta(
         active_saved_per_case_min=active_saved,
         waiting_saved_per_case_min=waiting_saved,
         cycle_saved_per_case_min=cycle_saved,
@@ -102,12 +128,6 @@ def compare_kpi(
         gross_labor_saving_rub_per_month=cost_saved,
         active_reduction_percent=active_reduction_percent,
         cycle_reduction_percent=cycle_reduction_percent,
-    )
-    return KpiComparison(
-        as_is=as_is_metrics,
-        to_be=to_be_metrics,
-        delta=delta,
-        is_custom_context=is_custom,
     )
 
 

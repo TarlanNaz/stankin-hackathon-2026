@@ -150,13 +150,18 @@ class KpiMetrics:
     monthly_volume: int
     hourly_cost_rub: float
 
-    def to_dict(self) -> dict:
+    def indicators(self) -> dict:
         return {
             "active_minutes": self.active_minutes,
             "waiting_minutes": self.waiting_minutes,
             "cycle_minutes": self.cycle_minutes,
             "monthly_labor_hours": self.monthly_labor_hours,
             "monthly_labor_cost_rub": self.monthly_labor_cost_rub,
+        }
+
+    def to_dict(self) -> dict:
+        return {
+            **self.indicators(),
             "monthly_volume": self.monthly_volume,
             "hourly_cost_rub": self.hourly_cost_rub,
         }
