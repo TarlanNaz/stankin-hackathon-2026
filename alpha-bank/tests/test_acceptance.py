@@ -183,7 +183,19 @@ class IntegrationEdges(unittest.TestCase):
         process = fixture("P001")
         self.assertEqual(dispatch("/api/open", {"process": process})["example_scenario"], "scenario_P001_to_be")
         process["steps"][0]["processing_min"] += 1
-        self.assertIsNone(dispatch("/api/open", {"process": process})["example_scenario"])
+        custom = dispatch("/api/open", {"process": process})
+        self.assertIsNone(custom["example_scenario"])
+        self.assertIsNone(custom["current_example"])
+
+    def test_example_catalog_tracks_the_input_files(self):
+        for name in ("P001", "P002", "P003"):
+            sample = fixture(name)
+            opened = dispatch("/api/open", {"process": sample})
+            self.assertEqual(opened["current_example"], name)
+            entry = next(item for item in opened["examples"] if item["file"] == name)
+            self.assertEqual(entry["name"], sample["name"])
+            self.assertEqual(entry["step_count"], len(sample["steps"]))
+            self.assertEqual(entry["cycle_minutes"], opened["comparison"]["as_is"]["cycle_minutes"])
 
     def test_waiting_sensitivity_preserves_work_and_extra_delays(self):
         p = fixture("P001")

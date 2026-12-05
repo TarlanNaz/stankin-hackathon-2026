@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#191821">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="data:,">
   <title>Process Architect · FiveDegrees</title>
   <link rel="stylesheet" href="/app.css">
@@ -15,13 +15,15 @@
       <div class="brand"><b class="brandmark" aria-hidden="true">5°</b><span>Process Architect</span></div>
       <span class="product">FiveDegrees</span>
       <div class="imports">
-        <label class="sr" for="example">Демонстрационный процесс</label>
-        <span class="sample-picker" data-icon="folder"><select id="example" title="Открыть учебный процесс">
-          <option value="">Примеры</option>
-          <option value="P001">P001 · Корпоративная заявка</option>
-          <option value="P002">P002 · Управленческий отчёт</option>
-          <option value="P003">P003 · Внутренний запрос</option>
-        </select></span>
+        <div class="sample-picker" id="sample-picker">
+          <button type="button" class="sample-trigger" id="example" data-icon="folder" aria-expanded="false" aria-controls="sample-menu" disabled>
+            <span>Примеры</span><span class="trigger-caret" data-icon="chevron"></span>
+          </button>
+          <div class="sample-menu" id="sample-menu" role="group" aria-labelledby="sample-title" hidden>
+            <h2 id="sample-title">Учебные процессы</h2>
+            <div id="sample-options"></div>
+          </div>
+        </div>
         <button id="open-process" type="button" class="upload-btn" data-icon="upload">Открыть JSON</button>
         <input type="file" id="process-file" accept=".json,application/json" hidden>
       </div>

@@ -14,13 +14,18 @@ ROOT = Path(__file__).resolve().parents[1] / "alpha-bank"
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
-from process_model import InputError, compare
+from process_model import InputError, compare, metrics
 from recommendations.recommendations import analyze_process
 from scenario_adapter import scenario_from_selection
 
 WEB = ROOT / "web"
 EXAMPLES = ROOT / "examples"
-REFERENCE_PROCESS = json.loads((EXAMPLES / "P001.json").read_text("utf-8-sig"))
+EXAMPLE_PROCESSES = {p.stem: json.loads(p.read_text("utf-8-sig")) for p in sorted(EXAMPLES.glob("P*.json"))}
+EXAMPLE_CATALOG = [
+    {"file": file, "id": process["process_id"], "name": process["name"], "step_count": len(process["steps"]),
+     "cycle_minutes": metrics(process["steps"], process)["cycle_minutes"]}
+    for file, process in EXAMPLE_PROCESSES.items()
+]
 ASSETS = {"/": WEB / "index.html", **{"/" + name: WEB / name for name in
           ("app.css", "app.js", "views.js", "editor.js", "dom.js")}}
 ASSETS.update({"/examples/" + p.name: p for p in EXAMPLES.glob("*.json")})
@@ -66,8 +71,9 @@ def dispatch(path, data):
     baseline = compare(process, data.get("scenario") if path == "/api/open" else None)
     report = analyze_process(process)
     if path == "/api/open":
-        return {"process": process, "report": report, "comparison": baseline,
-                "example_scenario": "scenario_P001_to_be" if process == REFERENCE_PROCESS else None}
+        example = next((name for name, original in EXAMPLE_PROCESSES.items() if process == original), None)
+        return {"process": process, "report": report, "comparison": baseline, "examples": EXAMPLE_CATALOG,
+                "current_example": example, "example_scenario": "scenario_P001_to_be" if example == "P001" else None}
     scenario = scenario_from_selection(process, report, data.get("selected"))
     if "comparison_context" in data:
         scenario["comparison_context"] = data["comparison_context"]

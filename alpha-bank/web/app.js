@@ -1,4 +1,4 @@
-import {$, addIcons} from "./dom.js";
+import {$, addIcons, element, icon, number} from "./dom.js";
 import {drawMap, drawFindings, drawComparison, drawVariant, preparePrintReport} from "./views.js";
 import {editStep} from "./editor.js";
 
@@ -131,6 +131,7 @@ async function loadProcess(raw, saved = {}) {
   $("size").textContent = "Этапов: " + p.steps.length + " · Связей: " + p.steps.reduce((n, s) => n + s.next_steps.length, 0);
   $("findings-count").textContent = data.report.findings.length;
   $("reference").hidden = !state.exampleScenario;
+  renderExamples(data.examples, data.current_example);
   showTab(["map", "findings", "compare"].includes(saved.tab) ? saved.tab : "map");
   renderFindings();
   renderResult();
@@ -168,11 +169,66 @@ document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
   state.mode = b.dataset.mode;
   renderMap();
 });
-$("example").onchange = e => {
-  const id = e.target.value;
-  e.target.value = "";
-  if (id && replaceOK()) run(async () => loadProcess(await exampleFile(id)));
-};
+function renderExamples(examples, current) {
+  $("sample-options").replaceChildren(...examples.map(sample => {
+    const row = element("button", undefined, "sample-option");
+    row.type = "button";
+    row.dataset.sample = sample.file;
+    const label = element("span", undefined, "sample-label");
+    label.append(element("strong", sample.name), element("small", `Этапов — ${sample.step_count} · Цикл ${number(sample.cycle_minutes)} мин`));
+    row.append(element("span", sample.id, "sample-code"), label);
+    if (sample.file === current) {
+      row.setAttribute("aria-current", "true");
+      row.append(icon("check"));
+    }
+    row.onclick = () => {
+      closeExamples(true);
+      if (replaceOK()) run(async () => loadProcess(await exampleFile(sample.file)));
+    };
+    return row;
+  }));
+  $("example").disabled = examples.length === 0;
+}
+
+function closeExamples(returnFocus = false) {
+  $("sample-menu").hidden = true;
+  $("example").setAttribute("aria-expanded", "false");
+  if (returnFocus) $("example").focus({preventScroll: true});
+}
+
+function openExamples() {
+  $("sample-menu").hidden = false;
+  $("example").setAttribute("aria-expanded", "true");
+  const options = $("sample-options");
+  (options.querySelector('[aria-current="true"]') || options.firstElementChild)?.focus({preventScroll: true});
+}
+
+$("example").onclick = () => $("sample-menu").hidden ? openExamples() : closeExamples(true);
+$("sample-picker").addEventListener("keydown", event => {
+  if (event.key === "Escape" && !$("sample-menu").hidden) {
+    event.preventDefault();
+    closeExamples(true);
+    return;
+  }
+  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  event.preventDefault();
+  if ($("sample-menu").hidden) {
+    openExamples();
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") return;
+  }
+  const options = Array.from($("sample-options").children);
+  const index = options.indexOf(document.activeElement);
+  if (!options.length) return;
+  if (event.key === "Home") options[0].focus();
+  else if (event.key === "End") options[options.length - 1].focus();
+  else options[(index + (event.key === "ArrowDown" ? 1 : -1) + options.length) % options.length].focus();
+});
+$("sample-picker").addEventListener("focusout", event => {
+  if (!$("sample-picker").contains(event.relatedTarget)) closeExamples();
+});
+document.addEventListener("pointerdown", event => {
+  if (!$("sample-menu").hidden && !$("sample-picker").contains(event.target)) closeExamples();
+});
 
 function upload(trigger, field, onFile) {
   $(trigger).onclick = () => $(field).click();

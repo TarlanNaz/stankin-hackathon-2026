@@ -77,7 +77,17 @@ async function check(page) {
   await tab("compare");
   assert.equal(await ui("reference").isVisible(), false);
   assert.equal(await ui("variant-result").getAttribute("hidden"), "");
-  await ui("example").selectOption("P003");
+  await ui("example").click();
+  await waitText(ui("sample-menu"), "Уже оптимизированный внутренний запрос");
+  assert.equal(await ui("sample-menu").locator('[aria-current="true"]').getAttribute("data-sample"), "P002");
+  await page.keyboard.press("End");
+  assert.equal(await page.locator(":focus").getAttribute("data-sample"), "P003");
+  await page.keyboard.press("Escape");
+  assert.equal(await ui("sample-menu").isVisible(), false);
+  assert.equal(await page.locator(":focus").getAttribute("id"), "example");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
   await waitText(ui("process-id"), "P003");
   await tab("findings");
   assert.equal(await ui("apply-selected").isVisible(), false);
