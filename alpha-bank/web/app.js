@@ -1,0 +1,207 @@
+import {$} from "./dom.js";
+import {drawMap, drawFindings, drawComparison} from "./views.js";
+import {editStep} from "./editor.js";
+
+const state = {process: null, report: null, result: null, stepId: null, mode: "as_is", tab: "map", selected: new Set()};
+let busy = false;
+
+async function api(action, payload) {
+  const response = await fetch("/api/" + action, {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error || "Не удалось выполнить расчёт.");
+  return result;
+}
+
+async function exampleFile(name) {
+  const response = await fetch("/examples/" + name + ".json");
+  if (!response.ok) throw new Error("Не удалось открыть пример.");
+  return response.text();
+}
+
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  $("error").hidden = true;
+  $("status").textContent = "";
+  try {
+    await action();
+  } catch (error) {
+    $("error").textContent = error.message;
+    $("error").hidden = false;
+    $("error").scrollIntoView({block: "nearest"});
+  } finally {
+    busy = false;
+  }
+}
+
+function showTab(tab) {
+  state.tab = tab;
+  document.querySelectorAll(".tab-panel").forEach(panel => panel.hidden = panel.id !== tab);
+  document.querySelectorAll("[data-tab]").forEach(b => {
+    if (b.dataset.tab === tab) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+}
+
+function renderMap() {
+  drawMap(state, (id) => {
+    state.stepId = id;
+    renderMap();
+    $("route").querySelector('[aria-pressed="true"]').focus({preventScroll: true});
+  }, openEditor);
+}
+
+function renderResult() {
+  drawComparison(state.process, state.result);
+  renderMap();
+}
+
+function updateSelection() {
+  const count = state.selected.size;
+  const total = state.report.findings.reduce((n, f) => n + f.measures.length, 0);
+  $("apply-selected").disabled = count === 0;
+  $("selection-count").textContent = "Выбрано мер: " + count + " из " + total;
+  $("select-all").textContent = count === total ? "Снять выбор" : "Выбрать все меры";
+}
+
+function renderFindings() {
+  drawFindings(state.report, state.selected, (key, checked) => {
+    if (checked) state.selected.add(key);
+    else state.selected.delete(key);
+    updateSelection();
+  });
+  updateSelection();
+}
+
+async function loadProcess(raw) {
+  const data = await api("open", {process: raw});
+  Object.assign(state, {process: data.process, report: data.report, result: data.comparison,
+    mode: "as_is", stepId: data.process.steps[0].step_id, selected: new Set()});
+  const p = state.process;
+  $("title").textContent = p.name;
+  $("description").textContent = p.description || "";
+  $("process-id").textContent = p.process_id;
+  $("size").textContent = "Этапов: " + p.steps.length + " · Связей: " + p.steps.reduce((n, s) => n + s.next_steps.length, 0);
+  $("findings-count").textContent = data.report.findings.length;
+  renderFindings();
+  renderResult();
+  showTab("map");
+}
+
+function replaceOK() {
+  const s = state.result?.scenario;
+  return !s || (!s.step_overrides.length && !Object.keys(s.comparison_context || {}).length) ||
+    window.confirm("Заменить текущий сценарий? Его можно сохранить кнопкой «Скачать JSON».");
+}
+
+async function recalculate(scenario) {
+  const result = await api("compare", {process: state.process, scenario});
+  state.result = result;
+  renderResult();
+}
+
+function openEditor(id) {
+  const step = state.process.steps.find(x => x.step_id === id);
+  const old = state.result.scenario.step_overrides.find(x => x.step_id === id) || {};
+  editStep(step, old, async edit => {
+    const current = state.result.scenario;
+    const overrides = current.step_overrides.filter(o => o.step_id !== id);
+    if (edit) overrides.push(edit);
+    await recalculate({...current, step_overrides: overrides});
+    state.mode = "to_be";
+    renderMap();
+    $("status").textContent = edit ? "Параметры этапа сохранены." : "Исходные параметры этапа восстановлены.";
+  });
+}
+
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => showTab(b.dataset.tab));
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => {
+  if (!state.process) return;
+  state.mode = b.dataset.mode;
+  renderMap();
+});
+$("example").onchange = e => {
+  const id = e.target.value;
+  e.target.value = "";
+  if (id && replaceOK()) run(async () => loadProcess(await exampleFile(id)));
+};
+
+function upload(trigger, field, onFile) {
+  $(trigger).onclick = () => $(field).click();
+  $(field).onchange = e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file || !replaceOK()) return;
+    run(async () => {
+      if (file.size > 2 * 1024 * 1024) throw new Error("Файл превышает лимит 2 МБ.");
+      await onFile(await file.text());
+    });
+  };
+}
+
+upload("open-process", "process-file", loadProcess);
+upload("open-scenario", "scenario-file", async raw => {
+  await recalculate(raw);
+  $("status").textContent = "Сценарий загружен.";
+});
+$("reference").onclick = () => {
+  if (replaceOK()) run(async () => {
+    await recalculate(await exampleFile("scenario_P001_to_be"));
+    $("status").textContent = "Применены учебные допущения организаторов.";
+  });
+};
+$("reset").onclick = () => {
+  if (replaceOK()) run(async () => {
+    await recalculate(null);
+    state.selected.clear();
+    renderFindings();
+    $("status").textContent = "Восстановлены исходные времена, объём и ставка.";
+  });
+};
+$("context-form").onsubmit = e => {
+  e.preventDefault();
+  run(async () => {
+    await recalculate({...state.result.scenario, comparison_context: {
+      monthly_volume: $("volume").valueAsNumber, hourly_cost_rub: $("rate").valueAsNumber
+    }});
+    $("status").textContent = "Обе колонки пересчитаны.";
+  });
+};
+$("reset-context").onclick = () => run(async () => {
+  const scenario = {...state.result.scenario};
+  delete scenario.comparison_context;
+  await recalculate(scenario);
+  $("status").textContent = "Исходные объём и ставка восстановлены.";
+});
+$("select-all").onclick = () => {
+  const all = state.report.findings.flatMap(f => f.measures.map(m => JSON.stringify([f.step_id, m.technology])));
+  state.selected = new Set(state.selected.size === all.length ? [] : all);
+  renderFindings();
+};
+$("apply-selected").onclick = () => {
+  if (!replaceOK()) return;
+  run(async () => {
+    const selected = Array.from(state.selected, key => {
+      const [step_id, technology] = JSON.parse(key);
+      return {step_id, technology};
+    });
+    state.result = await api("propose", {process: state.process, selected,
+      comparison_context: state.result.scenario.comparison_context || {}});
+    state.mode = "to_be";
+    renderResult();
+    showTab("compare");
+    $("status").textContent = "Сценарий собран из выбранных мер.";
+  });
+};
+$("export").onclick = () => {
+  const s = state.result.scenario;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(s, null, 2) + "\n"], {type: "application/json"}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = (state.process.process_id + "-" + s.scenario_id).replace(/[^\p{L}\p{N}_.-]/gu, "_") + ".json";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+run(async () => loadProcess(await exampleFile("P001")));
