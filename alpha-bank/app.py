@@ -16,6 +16,7 @@ from scenario_adapter import scenario_from_selection
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
 EXAMPLES = ROOT / "examples"
+REFERENCE_PROCESS = json.loads((EXAMPLES / "P001.json").read_text("utf-8-sig"))
 ASSETS = {"/": WEB / "index.html", **{"/" + name: WEB / name for name in
           ("app.css", "app.js", "views.js", "editor.js", "dom.js")}}
 ASSETS.update({"/examples/" + p.name: p for p in EXAMPLES.glob("*.json")})
@@ -61,7 +62,8 @@ def dispatch(path, data):
     baseline = compare(process)
     report = analyze_process(process)
     if path == "/api/open":
-        return {"process": process, "report": report, "comparison": baseline}
+        return {"process": process, "report": report, "comparison": baseline,
+                "example_scenario": "scenario_P001_to_be" if process == REFERENCE_PROCESS else None}
     scenario = scenario_from_selection(process, report, data.get("selected"))
     if "comparison_context" in data:
         scenario["comparison_context"] = data["comparison_context"]

@@ -153,6 +153,12 @@ class PublicAcceptance(unittest.TestCase):
 
 
 class IntegrationEdges(unittest.TestCase):
+    def test_example_scenario_requires_the_original_fixture(self):
+        process = fixture("P001")
+        self.assertEqual(dispatch("/api/open", {"process": process})["example_scenario"], "scenario_P001_to_be")
+        process["steps"][0]["processing_min"] += 1
+        self.assertIsNone(dispatch("/api/open", {"process": process})["example_scenario"])
+
     def test_waiting_sensitivity_preserves_work_and_extra_delays(self):
         p = fixture("P001")
         s = fixture("scenario_P001_to_be")

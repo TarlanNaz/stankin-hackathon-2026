@@ -99,7 +99,6 @@ export function drawComparison(process, result) {
   const {scenario, as_is: before, to_be: after, context, delta} = result;
   $("scenario-name").textContent = scenario.name;
   $("scenario-detail").textContent = scenario.note || ("Этапов с заданными параметрами: " + scenario.step_overrides.length + " из " + process.steps.length + ".");
-  $("reference").hidden = process.process_id !== "P001";
   $("effect").replaceChildren(element("strong", number(delta.gross_labor_saving_rub_per_month) + " ₽/мес"),
     element("span", "Условная валовая экономия трудозатрат"));
   const body = $("metrics");

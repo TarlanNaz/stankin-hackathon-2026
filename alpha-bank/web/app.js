@@ -78,13 +78,14 @@ function renderFindings() {
 async function loadProcess(raw) {
   const data = await api("open", {process: raw});
   Object.assign(state, {process: data.process, report: data.report, result: data.comparison,
-    mode: "as_is", stepId: data.process.steps[0].step_id, selected: new Set()});
+    mode: "as_is", stepId: data.process.steps[0].step_id, selected: new Set(), exampleScenario: data.example_scenario});
   const p = state.process;
   $("title").textContent = p.name;
   $("description").textContent = p.description || "";
   $("process-id").textContent = p.process_id;
   $("size").textContent = "Этапов: " + p.steps.length + " · Связей: " + p.steps.reduce((n, s) => n + s.next_steps.length, 0);
   $("findings-count").textContent = data.report.findings.length;
+  $("reference").hidden = !state.exampleScenario;
   renderFindings();
   renderResult();
   showTab("map");
@@ -148,7 +149,7 @@ upload("open-scenario", "scenario-file", async raw => {
 });
 $("reference").onclick = () => {
   if (replaceOK()) run(async () => {
-    await recalculate(await exampleFile("scenario_P001_to_be"));
+    await recalculate(await exampleFile(state.exampleScenario));
     $("status").textContent = "Применены учебные допущения организаторов.";
   });
 };
