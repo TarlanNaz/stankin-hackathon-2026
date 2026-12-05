@@ -38,6 +38,9 @@ class QueuePilotTests(unittest.TestCase):
         result = self.plan("P001", {"failures": 1}, 2)
         self.assertEqual((result["gain_min"], result["nominal_gain_min"]), (12, 36))
         self.assertEqual({s["step_id"] for s in result["stages"] if s["adverse"]}, {"s5"})
+        both = self.plan("P001", {"failures": 2}, 2)
+        self.assertAlmostEqual(both["gain_min"], 6.9)
+        self.assertEqual({s["step_id"] for s in both["stages"]}, {"s2", "s3"})
         self.assertEqual(self.plan("P003", {"failures": 1})["stages"], [])
 
     def test_selected_plan_survives_official_round_trip(self):
