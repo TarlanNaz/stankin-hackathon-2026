@@ -8,7 +8,7 @@ import sys
 import timeit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from robust_pilot import Option, solve
+from robust_pilot import Option, budget_subset, solve
 
 
 def offers(count):
@@ -30,6 +30,16 @@ def exhaustive(items, budget, gamma):
                for chosen in combinations(items, size) if sum(o.days for o in chosen) <= budget)
 
 
+def by_threshold(items, budget, gamma):
+    losses = sorted((o.high - o.low for o in items), reverse=True)
+    best = 0
+    for z in {0, *losses[gamma:]}:
+        gains = [o.work + o.low + min(o.high - o.low, z) for o in items]
+        indices = budget_subset(items, gains, budget)
+        best = max(best, sum(gains[i] for i in indices) - gamma * z)
+    return best
+
+
 def dynamic(items, budget, gamma):
     indices, adverse = solve(items, "budget", budget, gamma)
     return sum(items[i].work + (items[i].low if i in adverse else items[i].high) for i in indices)
@@ -44,8 +54,12 @@ if __name__ == "__main__":
     budget, gamma = 120, 2
     exact = lambda: dynamic(sample, budget, gamma)
     brute = lambda: exhaustive(sample, budget, gamma)
-    assert exact() == brute()
+    thresholds = lambda: by_threshold(sample, budget, gamma)
+    assert exact() == brute() == thresholds()
     print("12 stages, 120 days, 2 adverse queues: gain", exact(), "min;",
-          "enumeration", millis(brute, 5), "ms; threshold DP", millis(exact, 10), "ms")
+          "enumeration", millis(brute, 5), "ms; thresholds", millis(thresholds, 8), "ms; adaptive", millis(exact, 10), "ms")
     full = lambda: dynamic(larger, 365, 3)
-    print("30 stages, 365 days, 3 adverse queues: gain", full(), "min; threshold DP", millis(full, 3), "ms")
+    full_thresholds = lambda: by_threshold(larger, 365, 3)
+    assert full() == full_thresholds()
+    print("30 stages, 365 days, 3 adverse queues: gain", full(), "min;",
+          "thresholds", millis(full_thresholds, 3), "ms; adaptive", millis(full, 8), "ms")

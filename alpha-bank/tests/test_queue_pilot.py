@@ -101,6 +101,12 @@ class QueuePilotTests(unittest.TestCase):
                     self.assertLessEqual(sum(items[i].days for i in selected) if mode == "budget" else len(selected), value)
                     self.assertEqual(gain, max(p[1] for p in feasible))
 
+    def test_zero_day_queue_can_protect_a_budgeted_portfolio(self):
+        items = [Option(0, 0, 10, 0), Option(0, 0, 9, 2), Option(0, 0, 8, 4), Option(1, 0, 7, 3)]
+        chosen, adverse = solve(items, "budget", 2, 1)
+        self.assertEqual((chosen, adverse), ([0, 1], {0}))
+        self.assertEqual(adverse_gain(items, chosen, 1), 9)
+
     def test_zero_effect_requires_no_pilot(self):
         items = [Option(Fraction(0), Fraction(0), Fraction(1), 0)]
         for mode, value in (("limit", 1), ("budget", 0), ("target", 0), ("target", 6)):
