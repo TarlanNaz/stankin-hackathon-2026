@@ -127,8 +127,9 @@
         <form id="pilot-form" class="inspector pilot-settings">
           <h2>Подбор пилота</h2>
           <label>Что сократить<select id="pilot-objective"><option value="cycle">Полный цикл</option><option value="work">Активная работа</option></select></label>
-          <label>Как выбрать этапы<select id="pilot-mode"><option value="limit">Максимальный эффект при лимите</option><option value="target">Минимум этапов для цели</option></select></label>
+          <label>Как выбрать этапы<select id="pilot-mode"><option value="limit">Максимальный эффект при лимите этапов</option><option value="target">Минимум этапов для цели</option><option value="budget">Максимальный эффект при бюджете</option></select></label>
           <label><span id="pilot-value-label">Сколько этапов взять</span><input id="pilot-value" type="number" min="0" step="1" value="1" required></label>
+          <fieldset id="pilot-effort-panel" hidden><legend>Оценки внедрения, чел.-дн.</legend><div id="pilot-efforts"></div></fieldset>
         </form>
         <section class="comparison-sheet pilot-sheet" aria-labelledby="pilot-title">
           <div class="section-head"><h2 id="pilot-title">План пилота</h2><span class="state-tag">Гипотеза</span></div>

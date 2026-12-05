@@ -253,6 +253,10 @@ legend { font-size: 14px; font-weight: 600 }
 .pilot-layout { display: grid; grid-template-columns: minmax(230px, .7fr) minmax(0, 1.65fr); align-items: start; gap: 18px }
 .pilot-settings { background: #f9f8fc }
 .pilot-settings h2 { margin-bottom: 18px }
+#pilot-effort-panel { border: 0; border-top: 1px solid var(--line); padding: 8px 0 0; margin: 18px 0 0 }
+#pilot-effort-panel legend { font-size: 13px; font-weight: 650; padding-right: 7px }
+#pilot-efforts label { display: grid; grid-template-columns: minmax(0, 1fr) 64px; align-items: center; gap: 8px; overflow-wrap: anywhere; font-weight: 400 }
+#pilot-efforts input { margin-top: 0 }
 .pilot-settings select, .pilot-settings input { width: 100%; margin-top: 5px }
 .pilot-sheet { min-height: 250px }
 .pilot-sheet .section-head { margin: 0 0 8px }

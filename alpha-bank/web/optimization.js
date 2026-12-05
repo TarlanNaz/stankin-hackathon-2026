@@ -1,18 +1,47 @@
 import {$, element, number} from "./dom.js";
 
 export function initOptimization(api, selectMeasures) {
-  let process, plan, timer, version = 0;
+  let process, report, plan, timer, version = 0;
+  const estimates = new Map();
   const value = $("pilot-value");
   const mode = $("pilot-mode");
   const objective = $("pilot-objective");
 
   function setValueMode() {
     const limited = mode.value === "limit";
-    $("pilot-value-label").textContent = limited ? "Сколько этапов взять" : "Сокращение, мин на заявку";
-    value.step = limited ? "1" : "any";
-    if (limited) value.max = process.steps.length;
+    const budget = mode.value === "budget";
+    $("pilot-value-label").textContent = budget ? "Бюджет, чел.-дн." : limited ? "Сколько этапов взять" : "Сокращение, мин на заявку";
+    value.step = mode.value === "target" ? "any" : "1";
+    if (limited || budget) value.max = limited ? process.steps.length : 365;
     else value.removeAttribute("max");
     value.value = limited ? "1" : "10";
+    renderEfforts();
+  }
+
+  function renderEfforts() {
+    const budget = mode.value === "budget";
+    $("pilot-effort-panel").hidden = !budget;
+    const fields = $("pilot-efforts");
+    fields.replaceChildren();
+    if (!budget) return;
+    for (const finding of report.findings) {
+      const relevant = finding.measures.some(({hypothesis: h}) =>
+        h && h.after_min < h.before_min && (objective.value === "cycle" || h.field === "processing_min"));
+      if (!relevant) continue;
+      const label = element("label", finding.step_name);
+      const input = element("input");
+      input.type = "number";
+      input.min = "0";
+      input.step = "1";
+      input.required = true;
+      input.dataset.stepId = finding.step_id;
+      const key = JSON.stringify([objective.value, finding.step_id]);
+      input.value = estimates.get(key) || "";
+      input.oninput = () => { estimates.set(key, input.value); schedule(160); };
+      label.append(input);
+      fields.append(label);
+    }
+    $("pilot-effort-panel").hidden = !fields.children.length;
   }
 
   function displayPlan(result) {
@@ -23,6 +52,7 @@ export function initOptimization(api, selectMeasures) {
     if (result.maximum_gain_min === 0) explanation = "Доступные гипотезы не дают сокращения по этой цели.";
     else if (!result.reachable) explanation = "Цель выше расчётного предела. Показаны все меры, которые дают эффект.";
     else if (result.mode === "target") explanation = "Минимум этапов для выбранной цели — " + result.stages.length + ".";
+    else if (result.mode === "budget") explanation = "Оценка внедрения — " + number(result.spent_days) + " из " + number(result.value) + " чел.-дн.";
     $("pilot-explanation").textContent = explanation + " Предел по всем мерам — " + number(result.maximum_gain_min) + " мин.";
     $("pilot-stages").replaceChildren(...result.stages.map(stage => {
       const row = element("li");
@@ -30,7 +60,8 @@ export function initOptimization(api, selectMeasures) {
       const contributions = [];
       if (stage.work_min) contributions.push(number(stage.work_min) + " мин работы");
       if (stage.wait_min) contributions.push(number(stage.wait_min) + " мин ожидания");
-      row.append(name, element("span", contributions.join(" + ")));
+      const effort = stage.effort_days == null ? "" : " · " + number(stage.effort_days) + " чел.-дн.";
+      row.append(name, element("span", contributions.join(" + ") + effort));
       return row;
     }));
     $("pilot-choose").hidden = !result.selected.length;
@@ -45,14 +76,20 @@ export function initOptimization(api, selectMeasures) {
     plan = null;
     $("pilot-output").hidden = true;
     if (!value.validity.valid) {
-      $("pilot-feedback").textContent = mode.value === "limit"
-        ? "Введите целое число от 0 до " + process.steps.length + "." : "Введите неотрицательное число минут.";
+      $("pilot-feedback").textContent = mode.value === "target" ? "Введите неотрицательное число минут." :
+        "Введите целое число от 0 до " + value.max + ".";
       return;
     }
+    const fields = [...$("pilot-efforts").querySelectorAll("input")];
+    if (fields.some(input => !input.validity.valid)) {
+      $("pilot-feedback").textContent = "Укажите оценку каждого этапа в целых человеко-днях. Ноль означает, что ресурс уже выделен.";
+      return;
+    }
+    const efforts = Object.fromEntries(fields.map(input => [input.dataset.stepId, input.valueAsNumber]));
     $("pilot-feedback").textContent = "Считаем варианты…";
     timer = setTimeout(async () => {
       try {
-        const result = await api("pilot", {process, mode: mode.value, objective: objective.value, value: value.valueAsNumber});
+        const result = await api("pilot", {process, mode: mode.value, objective: objective.value, value: value.valueAsNumber, efforts});
         if (current !== version) return;
         plan = result;
         displayPlan(result);
@@ -62,16 +99,18 @@ export function initOptimization(api, selectMeasures) {
     }, delay);
   }
 
-  mode.onchange = () => { setValueMode(); schedule(); };
-  objective.onchange = () => schedule();
+  mode.onchange = () => { if (process) { setValueMode(); schedule(); } };
+  objective.onchange = () => { if (process) { renderEfforts(); schedule(); } };
   value.oninput = () => schedule(160);
   $("pilot-form").onsubmit = event => { event.preventDefault(); schedule(); };
   $("pilot-choose").onclick = () => { if (plan) selectMeasures(plan.selected); };
 
   const resetChecks = initCheckOrder(api);
   return {
-    reset(p) {
+    reset(p, findings) {
       process = p;
+      report = findings;
+      estimates.clear();
       plan = null;
       version++;
       clearTimeout(timer);
@@ -89,7 +128,7 @@ export function initOptimization(api, selectMeasures) {
 function difference(before, after, unit) {
   const change = before - after;
   if (!change) return "без изменения";
-  return (change > 0 ? "меньше" : "больше") + " на " + number(Math.abs(change)) + " " + unit;
+  return (change > 0 ? "сократилось" : "выросло") + " на " + number(Math.abs(change)) + unit;
 }
 
 function initCheckOrder(api) {
@@ -110,8 +149,8 @@ function initCheckOrder(api) {
       return row;
     }));
     const {original, fewest, fastest} = sample.plans;
-    $("checks-effect").textContent = "Порядок по числу вызовов — " + difference(original.calls, fewest.calls, "выз.") +
-      ". Порядок по времени — " + difference(original.duration_ms / 1000, fastest.duration_ms / 1000, "с") + ".";
+    $("checks-effect").textContent = "Число вызовов " + difference(original.calls, fewest.calls, "") +
+      ". При выборе по длительности время " + difference(original.duration_ms / 1000, fastest.duration_ms / 1000, " с") + ".";
   }
 
   async function loadProfile(label, read) {

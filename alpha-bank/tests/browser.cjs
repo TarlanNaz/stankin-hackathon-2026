@@ -134,6 +134,16 @@ async function checkOptimization(page) {
   await tab("optimize");
   await text("pilot-gain", /^96$/);
   await text("pilot-stages", "Согласование руководителем");
+  await ui("pilot-mode").selectOption("budget");
+  await text("pilot-feedback", "Укажите оценку каждого этапа");
+  await ui("pilot-value").fill("5");
+  for (const [id, days] of Object.entries({s1:5, s2:3, s3:2, s4:10})) {
+    await ui("pilot-efforts").locator('[data-step-id="' + id + '"]').fill(String(days));
+  }
+  await text("pilot-gain", "20,5");
+  await text("pilot-explanation", "5 из 5");
+  assert.equal(await ui("pilot-stages").locator("li").count(), 2);
+  await ui("pilot-mode").selectOption("limit");
   await ui("pilot-objective").selectOption("work");
   await text("pilot-gain", /^18$/);
   await ui("pilot-mode").selectOption("target");

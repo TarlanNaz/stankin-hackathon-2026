@@ -65,6 +65,36 @@ class PilotTests(unittest.TestCase):
         self.assertEqual([s["step_id"] for s in plan_pilot(process, report, "cycle", "limit", 3)["stages"]],
                          ["0", "2", "1"])
 
+    def test_budget_maximizes_gain_instead_of_gain_per_day(self):
+        process, report = make_process([(60, 0), (100, 0), (120, 0)])
+        r = plan_pilot(process, report, "cycle", "budget", 50, {"0": 10, "1": 20, "2": 30})
+        self.assertEqual((r["gain_min"], r["spent_days"]), (220, 50))
+        self.assertEqual({s["step_id"] for s in r["stages"]}, {"1", "2"})
+        for value, estimates in [(366, {}), (True, {}), (1, {}), (0, {"0": 0, "1": -1, "2": 1}),
+                                 (4, {"0": 1, "1": True, "2": 2})]:
+            with self.assertRaises(InputError):
+                plan_pilot(process, report, "cycle", "budget", value, estimates)
+
+    def test_budget_matches_exhaustive_subsets_including_free_stages(self):
+        rng = random.Random(1206)
+        for _ in range(60):
+            rows = [(rng.randrange(1, 8), rng.randrange(8)) for _ in range(rng.randrange(1, 8))]
+            costs = [rng.randrange(6) for _ in rows]
+            process, report = make_process(rows)
+            budget = rng.randrange(13)
+            for objective in ("cycle", "work"):
+                options = []
+                for size in range(len(rows) + 1):
+                    for subset in itertools.combinations(range(len(rows)), size):
+                        spend = sum(costs[i] for i in subset)
+                        if spend <= budget:
+                            work = sum(rows[i][0] for i in subset)
+                            wait = sum(rows[i][1] for i in subset) if objective == "cycle" else 0
+                            options.append((work + wait, work, -spend))
+                plan = plan_pilot(process, report, objective, "budget", budget, dict(zip(map(str, range(len(rows))), costs)))
+                self.assertEqual((plan["gain_min"], sum(s["work_min"] for s in plan["stages"]), -plan["spent_days"]),
+                                 max(options))
+
     def test_matches_exhaustive_stage_subsets(self):
         rng = random.Random(2026)
         for _ in range(60):

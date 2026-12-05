@@ -158,7 +158,7 @@ async function loadProcess(raw, saved = {}) {
   $("findings-count").textContent = data.report.findings.length;
   $("reference").hidden = !state.exampleScenario;
   renderExamples(data.examples, data.current_example);
-  optimization.reset(p);
+  optimization.reset(p, data.report);
   showTab(["map", "findings", "compare", "optimize"].includes(saved.tab) ? saved.tab : "map");
   renderFindings();
   renderResult();
