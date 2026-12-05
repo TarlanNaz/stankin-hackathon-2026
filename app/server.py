@@ -16,6 +16,7 @@ if str(ROOT) not in sys.path:
 
 from check_order import analyze_checks
 from pilot import plan_pilot
+from queue_events import analyze_queue_events
 from process_model import InputError, compare, compare_validated, metrics, validate_source
 from recommendations.recommendations import analyze_process
 from scenario_adapter import scenario_from_selection
@@ -32,6 +33,7 @@ ASSETS = {"/": WEB / "index.html", **{"/" + name: WEB / name for name in
           ("app.css", "app.js", "views.js", "editor.js", "dom.js", "optimization.js")}}
 ASSETS.update({"/examples/" + p.name: p for p in EXAMPLES.glob("*.json")})
 ASSETS["/demo/check-outcomes.json"] = ROOT / "demo" / "check-outcomes.json"
+ASSETS["/demo/queue-events-P002.json"] = ROOT / "demo" / "queue-events-P002.json"
 MAX_BODY = 2 * 1024 * 1024
 
 
@@ -84,6 +86,9 @@ def dispatch(path, data):
         return {"process": process, "report": report, "comparison": baseline, "examples": EXAMPLE_CATALOG,
                 "current_example": example, "example_scenario": "scenario_P001_to_be" if example == "P001" else None}
     report = analyze_process(process)
+    if path == "/api/queue-events":
+        log = data.get("log")
+        return analyze_queue_events(process, report, read_json(log.encode("utf-8")) if isinstance(log, str) else log)
     if path == "/api/pilot":
         return plan_pilot(process, report, data.get("objective"), data.get("mode"), data.get("value"),
                           data.get("efforts"), data.get("queue_risk"))
@@ -118,7 +123,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {"/api/open", "/api/compare", "/api/propose", "/api/pilot", "/api/check-order"}:
+        if path not in {"/api/open", "/api/compare", "/api/propose", "/api/pilot", "/api/check-order", "/api/queue-events"}:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         try:
