@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / "alpha-bank"
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
-from process_model import InputError, compare, metrics
+from process_model import InputError, compare, compare_validated, metrics, validate_source
 from recommendations.recommendations import analyze_process
 from scenario_adapter import scenario_from_selection
 
@@ -68,16 +68,18 @@ def dispatch(path, data):
             if scenario is None:
                 raise InputError("Сценарий должен содержать объект JSON.")
         return compare(process, scenario)
-    baseline = compare(process, data.get("scenario") if path == "/api/open" else None)
-    report = analyze_process(process)
+    validate_source(process)
     if path == "/api/open":
+        baseline = compare_validated(process, data.get("scenario"))
+        report = analyze_process(process)
         example = next((name for name, original in EXAMPLE_PROCESSES.items() if process == original), None)
         return {"process": process, "report": report, "comparison": baseline, "examples": EXAMPLE_CATALOG,
                 "current_example": example, "example_scenario": "scenario_P001_to_be" if example == "P001" else None}
+    report = analyze_process(process)
     scenario = scenario_from_selection(process, report, data.get("selected"))
     if "comparison_context" in data:
         scenario["comparison_context"] = data["comparison_context"]
-    return compare(process, scenario)
+    return compare_validated(process, scenario)
 
 
 class Handler(BaseHTTPRequestHandler):
