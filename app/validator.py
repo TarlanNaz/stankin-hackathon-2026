@@ -4,9 +4,10 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-from app.models import ValidationErrorItem, ValidationResult
+from app.models import Process, ValidationErrorItem, ValidationResult
 
 SCHEMAS_DIR = Path(__file__).resolve().parent / "schemas"
+MANUAL_TECHNOLOGIES = {"manual", "none"}
 
 
 def load_schema(filename: str) -> dict:
@@ -143,6 +144,107 @@ def validate_scenario_schema(data: Any) -> list[ValidationErrorItem]:
     return [format_schema_error(err) for err in errors]
 
 
-def validate_scenario(data: Any) -> ValidationResult:
+def validate_scenario_logic(data: dict, process: Process) -> list[ValidationErrorItem]:
+    errors: list[ValidationErrorItem] = []
+
+    if data["process_id"] != process.process_id:
+        errors.append(
+            ValidationErrorItem(
+                field="process_id",
+                message=f"Сценарий относится к процессу {data['process_id']}, а загружен {process.process_id}",
+                code="process_id_mismatch",
+            )
+        )
+
+    steps_by_id = {step.step_id: step for step in process.steps}
+    seen_ids: set[str] = set()
+
+    for index, override in enumerate(data["step_overrides"]):
+        prefix = f"step_overrides[{index}]"
+        step_id = override["step_id"]
+
+        if step_id not in steps_by_id:
+            errors.append(
+                ValidationErrorItem(
+                    field=f"{prefix}.step_id",
+                    message=f"Неизвестный step_id в сценарии: {step_id}",
+                    code="unknown_step_id",
+                )
+            )
+            continue
+
+        if step_id in seen_ids:
+            errors.append(
+                ValidationErrorItem(
+                    field=f"{prefix}.step_id",
+                    message=f"Этап {step_id} указан в сценарии повторно",
+                    code="duplicate_override_step_id",
+                )
+            )
+            continue
+        seen_ids.add(step_id)
+
+        for text_field in ("rationale", "processing_assumption", "waiting_assumption"):
+            if text_field in override and not override[text_field].strip():
+                errors.append(
+                    ValidationErrorItem(
+                        field=f"{prefix}.{text_field}",
+                        message=f"Поле {text_field} не может состоять только из пробелов",
+                        code="blank_text_field",
+                    )
+                )
+
+        step = steps_by_id[step_id]
+        policy = step.automation_policy
+        technology = override["technology"]
+
+        if policy == "manual_only":
+            if technology not in MANUAL_TECHNOLOGIES:
+                errors.append(
+                    ValidationErrorItem(
+                        field=f"{prefix}.technology",
+                        message=f"Этап {step_id} имеет ограничение manual_only, допустимы только manual или none",
+                        code="manual_only_technology",
+                    )
+                )
+
+            if "processing_min" in override:
+                new_processing = float(override["processing_min"])
+            elif "processing_factor" in override:
+                new_processing = step.processing_min * float(override["processing_factor"])
+            else:
+                new_processing = step.processing_min
+
+            if new_processing < step.processing_min:
+                errors.append(
+                    ValidationErrorItem(
+                        field=f"{prefix}.processing_min",
+                        message=f"Для manual_only этапа {step_id} нельзя сокращать активное время за счёт автоматизации",
+                        code="manual_only_processing_reduction",
+                    )
+                )
+
+        needs_human_control = (
+            policy == "human_review" and technology not in MANUAL_TECHNOLOGIES
+        ) or technology == "ocr_llm_human_review"
+
+        if needs_human_control and not override.get("human_control", "").strip():
+            errors.append(
+                ValidationErrorItem(
+                    field=f"{prefix}.human_control",
+                    message=f"Для этапа {step_id} необходимо указать human_control",
+                    code="missing_human_control",
+                )
+            )
+
+    return errors
+
+
+def validate_scenario(data: Any, process: Process | None = None) -> ValidationResult:
     schema_errors = validate_scenario_schema(data)
-    return ValidationResult(is_valid=len(schema_errors) == 0, errors=tuple(schema_errors))
+    if schema_errors:
+        return ValidationResult(is_valid=False, errors=tuple(schema_errors))
+    if process is None:
+        return ValidationResult(is_valid=True)
+    logic_errors = validate_scenario_logic(data, process)
+    return ValidationResult(is_valid=len(logic_errors) == 0, errors=tuple(logic_errors))
