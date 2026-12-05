@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1] / "alpha-bank"
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
+from check_order import analyze_checks
 from pilot import plan_pilot
 from process_model import InputError, compare, compare_validated, metrics, validate_source
 from recommendations.recommendations import analyze_process
@@ -30,6 +31,7 @@ EXAMPLE_CATALOG = [
 ASSETS = {"/": WEB / "index.html", **{"/" + name: WEB / name for name in
           ("app.css", "app.js", "views.js", "editor.js", "dom.js")}}
 ASSETS.update({"/examples/" + p.name: p for p in EXAMPLES.glob("*.json")})
+ASSETS["/demo/check-outcomes.json"] = ROOT / "demo" / "check-outcomes.json"
 MAX_BODY = 2 * 1024 * 1024
 
 
@@ -57,6 +59,11 @@ def read_json(raw):
 
 
 def dispatch(path, data):
+    if path == "/api/check-order":
+        profile = data.get("profile") if isinstance(data, dict) else None
+        if isinstance(profile, str):
+            profile = read_json(profile.encode("utf-8"))
+        return analyze_checks(profile)
     if not isinstance(data, dict) or "process" not in data:
         raise InputError("Передайте исходный JSON в поле process.")
     process = data["process"]
@@ -110,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {"/api/open", "/api/compare", "/api/propose", "/api/pilot"}:
+        if path not in {"/api/open", "/api/compare", "/api/propose", "/api/pilot", "/api/check-order"}:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         try:
