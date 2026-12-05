@@ -168,6 +168,14 @@ details p { margin: 7px 0; max-width: 80ch }
 .cycle-track span { background: #8d8899; border-radius: inherit }
 .cycle-row + .cycle-row .cycle-track span { background: var(--work) }
 .sensitivity label { font-weight: 600 }
+.comparison-aside { display: grid; gap: 12px; min-width: 0 }
+.variant-panel summary { font-size: 15px; font-weight: 600 }
+.variant-controls { display: grid; gap: 7px; padding: 14px 0 6px }
+.variant-controls input { width: 100% }
+.variant-controls label, .variant-panel caption { font-size: 13px; color: var(--muted) }
+.variant-controls button { justify-self: start }
+.variant-panel caption { text-align: left; padding-top: 10px; overflow-wrap: anywhere }
+.variant-panel th, .variant-panel td { overflow-wrap: anywhere }
 #stress-result { font-variant-numeric: tabular-nums }
 @media (max-width: 540px) {
   .scenario-actions button { min-width: 36px }

@@ -218,3 +218,16 @@ export function drawComparison(process, result) {
   };
   slider.oninput();
 }
+
+export function drawVariant(variant, current) {
+  $("variant-result").hidden = !variant;
+  const rows = $("variant-values");
+  rows.replaceChildren();
+  if (!variant) return;
+  $("variant-title").textContent = "Вариант: " + variant.label;
+  for (const [label, key] of [["Работа", "active_minutes"], ["Ожидание", "waiting_minutes"], ["Цикл", "cycle_minutes"]]) {
+    const row = element("tr");
+    row.append(element("th", label), element("td", number(variant.metrics[key])), element("td", number(current[key])));
+    rows.append(row);
+  }
+}

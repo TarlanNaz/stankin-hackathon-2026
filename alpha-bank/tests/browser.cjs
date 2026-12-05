@@ -43,6 +43,10 @@ async function check(page) {
   await waitText(ui("stress-result"), "287 мин");
   await ui("realized").press("End");
   await waitText(ui("stress-result"), "248 мин");
+  await ui("variant-panel").locator("summary").click();
+  await ui("variant-label").fill("Контроль");
+  await ui("pin-variant").click();
+  await waitText(ui("variant-title"), "Контроль");
   await ui("volume").fill("2000");
   await ui("context-form").locator('[type="submit"]').click();
   await waitText(ui("effect"), /1\s*040\s*000/);
@@ -55,12 +59,15 @@ async function check(page) {
   await page.reload();
   await waitText(ui("scenario-name"), "Рабочий сценарий");
   assert.equal(await ui("volume").inputValue(), "1000");
+  const cycle = ui("variant-values").locator("tr").last();
+  assert.deepEqual(await cycle.locator("td").allTextContents(), ["248", "313"]);
   await ui("process-file").setInputFiles(example("P002"));
   await waitText(ui("process-id"), "P002");
   await page.reload();
   await waitText(ui("process-id"), "P002");
   await tab("compare");
   assert.equal(await ui("reference").isVisible(), false);
+  assert.equal(await ui("variant-result").getAttribute("hidden"), "");
   await ui("example").selectOption("P003");
   await waitText(ui("process-id"), "P003");
   await tab("findings");

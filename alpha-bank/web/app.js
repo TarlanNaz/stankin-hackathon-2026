@@ -1,18 +1,19 @@
 import {$, addIcons} from "./dom.js";
-import {drawMap, drawFindings, drawComparison} from "./views.js";
+import {drawMap, drawFindings, drawComparison, drawVariant} from "./views.js";
 import {editStep} from "./editor.js";
 
-const state = {process: null, report: null, result: null, stepId: null, mode: "as_is", tab: "map", selected: new Set()};
+const state = {process: null, report: null, result: null, stepId: null, mode: "as_is", tab: "map", selected: new Set(), variant: null};
 let busy = false;
 addIcons();
 const sessionKey = "fivedegrees.process.v1";
 
 function saveSession() {
   if (!state.result) return;
-  const {process, mode, tab, stepId, selected, result} = state;
+  const {process, mode, tab, stepId, selected, result, variant} = state;
   try {
     sessionStorage.setItem(sessionKey, JSON.stringify({
-      process, scenario: result.scenario, mode, tab, stepId, selected: [...selected]
+      process, scenario: result.scenario, mode, tab, stepId, selected: [...selected],
+      variant: variant && {label: variant.label, scenario: variant.scenario}
     }));
     $("storage-warning").hidden = true;
   } catch {
@@ -79,6 +80,7 @@ function renderMap() {
 
 function renderResult() {
   drawComparison(state.process, state.result);
+  drawVariant(state.variant, state.result.to_be);
   renderMap();
   saveSession();
 }
@@ -102,9 +104,20 @@ function renderFindings() {
 
 async function loadProcess(raw, saved = {}) {
   const data = await api("open", {process: raw, scenario: saved.scenario});
+  let variant = null;
+  if (saved.variant?.scenario && typeof saved.variant.label === "string") {
+    try {
+      const other = await api("compare", {process: data.process, scenario: saved.variant.scenario});
+      variant = {label: saved.variant.label.slice(0, 64), scenario: other.scenario, metrics: other.to_be};
+    } catch (error) {
+      if (error.status !== 400 && error.status !== 413) throw error;
+    }
+  }
+  $("variant-panel").open = Boolean(variant);
+  $("variant-label").value = "";
   const steps = data.process.steps;
   const keys = new Set(data.report.findings.flatMap(f => f.measures.map(m => JSON.stringify([f.step_id, m.technology]))));
-  Object.assign(state, {process: data.process, report: data.report, result: data.comparison,
+  Object.assign(state, {variant, process: data.process, report: data.report, result: data.comparison,
     mode: saved.mode === "to_be" ? "to_be" : "as_is",
     stepId: steps.some(s => s.step_id === saved.stepId) ? saved.stepId : steps[0].step_id,
     selected: new Set(Array.isArray(saved.selected) ? saved.selected.filter(key => keys.has(key)) : []),
@@ -236,6 +249,20 @@ $("export").onclick = () => {
   link.download = (state.process.process_id + "-" + s.scenario_id).replace(/[^\p{L}\p{N}_.-]/gu, "_") + ".json";
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+$("pin-variant").onclick = () => {
+  const {scenario, to_be} = state.result;
+  const label = ($("variant-label").value.trim() || scenario.name).slice(0, 64);
+  if (state.variant && !window.confirm("Заменить вариант «" + state.variant.label + "» текущим?")) return;
+  state.variant = {label, scenario, metrics: to_be};
+  drawVariant(state.variant, to_be);
+  $("variant-label").value = "";
+  saveSession();
+};
+$("clear-variant").onclick = () => {
+  state.variant = null;
+  drawVariant(null, state.result.to_be);
+  saveSession();
 };
 window.addEventListener("pagehide", saveSession);
 run(async () => {

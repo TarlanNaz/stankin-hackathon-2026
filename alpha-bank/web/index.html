@@ -85,11 +85,21 @@
             <p id="stress-result" aria-live="polite"></p>
           </section>
         </div>
-        <form class="inspector" id="context-form"><h3>Условия сравнения</h3><p class="muted" id="context-source"></p>
+        <div class="comparison-aside"><form class="inspector" id="context-form"><h3>Условия сравнения</h3><p class="muted" id="context-source"></p>
           <label>Заявок в месяц<input id="volume" type="number" min="1" step="1" required></label>
           <label>Ставка, ₽/ч<input id="rate" type="number" min="0" step="any" required></label>
           <button type="submit" class="primary" data-icon="chart">Пересчитать</button><button type="button" class="text-btn" id="reset-context">Вернуть исходные условия</button>
         </form>
+        <details id="variant-panel" class="inspector variant-panel"><summary>Сравнить два сценария</summary>
+          <div class="variant-controls"><label for="variant-label">Название варианта</label>
+            <input id="variant-label" type="text" maxlength="64" placeholder="Например, короткая очередь">
+            <button id="pin-variant" type="button" data-icon="layers">Запомнить текущий</button>
+          </div>
+          <div id="variant-result" hidden>
+            <table><caption id="variant-title"></caption><thead><tr><th>Мин/заявку</th><th>Вариант</th><th>Сейчас</th></tr></thead><tbody id="variant-values"></tbody></table>
+            <button id="clear-variant" class="text-btn" type="button">Убрать вариант</button>
+          </div>
+        </details></div>
       </div>
     </section>
     <p role="status" id="status"></p>
