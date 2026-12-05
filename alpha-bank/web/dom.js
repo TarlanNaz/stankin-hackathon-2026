@@ -26,6 +26,7 @@ const paths = {
   chart: "M4 20h16 M7 16v-5 M12 16V4 M17 16V8",
   adjustments: "M4 7h6m4 0h6M4 17h10m4 0h2 M10 4v6m4 4v6",
   upload: "M12 16V4m-5 5 5-5 5 5 M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4",
+  print: "M7 8V3h10v5 M7 17H3V9h18v8h-4 M7 14h10v7H7z M17 11h1",
   download: "M12 4v12m-5-5 5 5 5-5 M4 16v4h16v-4",
   file: "M6 3h8l4 4v14H6z M14 3v5h4 M9 12h6m-6 4h6",
   folder: "M3 7V5h6l2 2h10v12H3z",

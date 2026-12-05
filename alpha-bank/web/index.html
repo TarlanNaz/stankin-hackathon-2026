@@ -70,6 +70,7 @@
           <button id="reference" data-icon="play" title="Применить контрольный сценарий организаторов">Пример To-Be</button>
           <button id="open-scenario" data-icon="upload" title="Загрузить сценарий из JSON" aria-label="Загрузить сценарий из JSON"></button>
           <button id="export" data-icon="download" title="Скачать сценарий в JSON">Скачать JSON</button>
+          <button id="print" data-icon="print" title="Печать или сохранение отчёта в PDF" aria-label="Печать или сохранение отчёта в PDF"></button>
           <button id="reset" data-icon="reset" title="Сбросить сценарий" aria-label="Сбросить сценарий"></button>
           <input type="file" id="scenario-file" accept=".json,application/json" hidden>
         </div>
@@ -104,6 +105,7 @@
     </section>
     <p role="status" id="status"></p>
   </main>
+  <article id="print-report" class="print-report" aria-label="Отчёт по сценарию"></article>
   <dialog id="edit-dialog" aria-labelledby="edit-name">
     <form id="edit-form">
       <header class="dialog-head"><div><span class="muted">Параметры To-Be</span><h2 id="edit-name"></h2></div><button type="button" id="close-edit" data-icon="close" aria-label="Закрыть" title="Закрыть"></button></header>

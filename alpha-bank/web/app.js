@@ -1,5 +1,5 @@
 import {$, addIcons} from "./dom.js";
-import {drawMap, drawFindings, drawComparison, drawVariant} from "./views.js";
+import {drawMap, drawFindings, drawComparison, drawVariant, preparePrintReport} from "./views.js";
 import {editStep} from "./editor.js";
 
 const state = {process: null, report: null, result: null, stepId: null, mode: "as_is", tab: "map", selected: new Set(), variant: null};
@@ -264,6 +264,11 @@ $("clear-variant").onclick = () => {
   drawVariant(null, state.result.to_be);
   saveSession();
 };
+$("print").onclick = () => window.print();
+window.addEventListener("beforeprint", () => {
+  if (state.result) preparePrintReport(state.process, state.result, state.variant);
+});
+window.addEventListener("afterprint", () => $("print-report").replaceChildren());
 window.addEventListener("pagehide", saveSession);
 run(async () => {
   let saved;

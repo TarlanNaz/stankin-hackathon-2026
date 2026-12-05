@@ -47,6 +47,15 @@ async function check(page) {
   await ui("variant-label").fill("Контроль");
   await ui("pin-variant").click();
   await waitText(ui("variant-title"), "Контроль");
+  await page.emulateMedia({ media: "print" });
+  await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+  await waitText(ui("print-report"), "Контроль");
+  await waitText(ui("print-report"), "Допущение по ожиданию");
+  await waitText(ui("print-report"), /520\s*000/);
+  assert.equal(await ui("print-report").isVisible(), true);
+  assert.equal(await ui("context-form").isVisible(), false);
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => dispatchEvent(new Event("afterprint")));
   await ui("volume").fill("2000");
   await ui("context-form").locator('[type="submit"]').click();
   await waitText(ui("effect"), /1\s*040\s*000/);

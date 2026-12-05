@@ -244,3 +244,20 @@ legend { font-size: 14px; font-weight: 600 }
   .edit-grid { grid-template-columns: 1fr; gap: 0 }
   dialog { padding: 15px }
 }
+.print-report { display: none }
+@page { size: A4; margin: 15mm 16mm }
+@media print {
+  :root, body { color: #14131a; background: white; font: 10pt/1.35 Arial, sans-serif }
+  .mast, main, dialog { display: none !important }
+  .print-report { display: block }
+  .print-report .report-brand { color: #554585; font-weight: bold; margin-bottom: 5mm }
+  .print-report h1 { font-size: 22pt; line-height: 1.15; margin-bottom: 4mm }
+  .print-report h2 { font-size: 14pt; margin: 5mm 0 2mm; break-after: avoid }
+  .print-report h3 { font-size: 11pt; margin: 0 0 1mm }
+  .print-report p { margin: 1.5mm 0; overflow-wrap: anywhere }
+  .print-report table { font-size: 10pt; margin: 5mm 0 3mm }
+  .print-report caption { text-align: left; font-weight: bold; margin-bottom: 1mm }
+  .print-report th, .print-report td { font-size: 10pt; padding: 2mm 1mm }
+  .report-step { border-top: 1px solid #ccc9d4; margin-top: 3mm; padding-top: 3mm; break-inside: avoid }
+  .report-step .detail-line b { display: inline; margin-right: 1.5mm }
+}

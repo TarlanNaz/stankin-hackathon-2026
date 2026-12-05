@@ -231,3 +231,32 @@ export function drawVariant(variant, current) {
     rows.append(row);
   }
 }
+
+export function preparePrintReport(process, result, variant) {
+  const {scenario, context, delta} = result;
+  const report = $("print-report");
+  const table = $("metrics").closest("table").cloneNode(true);
+  table.querySelector("tbody").removeAttribute("id");
+  report.replaceChildren(element("p", "FiveDegrees · AI Process Architect", "report-brand"),
+    element("h1", process.name), element("h2", scenario.name),
+    element("p", process.process_id + " · " + number(context.monthly_volume) + " заявок в месяц · " + number(context.hourly_cost_rub) + " ₽/ч"));
+  if (scenario.note) report.append(element("p", scenario.note));
+  report.append(table, element("p", "Условная экономия труда — " + number(delta.gross_labor_saving_rub_per_month) +
+    " ₽/мес при сокращении работы на " + number(delta.monthly_labor_hours_saved) + " ч/мес. Внедрение и сопровождение оцениваются отдельно."));
+  if (variant) report.append($("variant-values").closest("table").cloneNode(true));
+  for (const duplicate of report.querySelectorAll("[id]")) duplicate.removeAttribute("id");
+  const originals = new Map(process.steps.map(s => [s.step_id, s]));
+  const projected = new Map(result.steps.map(s => [s.step_id, s]));
+  if (scenario.step_overrides.length) report.append(element("h2", "Изменения и допущения"));
+  for (const change of scenario.step_overrides) {
+    const original = originals.get(change.step_id), after = projected.get(change.step_id);
+    const section = element("section", undefined, "report-step");
+    section.append(element("h3", original.name), element("p", technologies[change.technology] + " · " + policies[original.automation_policy]),
+      element("p", "Работа " + number(original.processing_min) + " → " + number(after.processing_min) + " мин · Ожидание " +
+        number(original.waiting_min) + " → " + number(after.waiting_min) + " мин"), element("p", change.rationale));
+    for (const [field, label] of [["processing_assumption", "Допущение по работе"], ["waiting_assumption", "Допущение по ожиданию"], ["human_control", "Контроль"]]) {
+      if (change[field]) section.append(line(label, change[field]));
+    }
+    report.append(section);
+  }
+}
