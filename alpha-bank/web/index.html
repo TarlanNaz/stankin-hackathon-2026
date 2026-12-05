@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#25345a">
+  <meta name="theme-color" content="#191821">
   <link rel="icon" href="data:,">
   <title>Process Architect · FiveDegrees</title>
   <link rel="stylesheet" href="/app.css">
@@ -12,17 +12,17 @@
 <body>
   <header class="mast">
     <div class="mast-inner">
-      <div class="brand"><b class="brandmark" aria-hidden="true">5°</b><span>FiveDegrees</span></div>
-      <span class="product">Process Architect</span>
+      <div class="brand"><b class="brandmark" aria-hidden="true">5°</b><span>Process Architect</span></div>
+      <span class="product">FiveDegrees</span>
       <div class="imports">
         <label class="sr" for="example">Демонстрационный процесс</label>
-        <select id="example">
-          <option value="">Примеры процессов</option>
+        <span class="sample-picker" data-icon="folder"><select id="example" title="Открыть учебный процесс">
+          <option value="">Примеры</option>
           <option value="P001">P001 · Корпоративная заявка</option>
           <option value="P002">P002 · Управленческий отчёт</option>
           <option value="P003">P003 · Внутренний запрос</option>
-        </select>
-        <button id="open-process" type="button">Загрузить процесс</button>
+        </select></span>
+        <button id="open-process" type="button" class="upload-btn" data-icon="upload">Открыть JSON</button>
         <input type="file" id="process-file" accept=".json,application/json" hidden>
       </div>
     </div>
@@ -32,22 +32,26 @@
     <p id="storage-warning" class="error" role="status" hidden>Браузер не смог сохранить черновик этой вкладки. Скачайте сценарий в разделе сравнения.</p>
     <section class="intro">
       <div class="identity"><span id="process-id"></span><span id="size"></span></div>
-      <h1 id="title">Загрузка процесса…</h1>
-      <p id="description"></p>
+      <div class="headline"><h1 id="title">Загрузка процесса…</h1>
+        <details id="process-info" class="process-info"><summary data-icon="info" aria-label="Описание процесса" title="Описание процесса"></summary><p id="description"></p></details>
+      </div>
     </section>
     <nav class="tabs" aria-label="Разделы процесса">
-      <button data-tab="map" aria-current="page">Карта процесса</button>
-      <button data-tab="findings">Рекомендации <span id="findings-count"></span></button>
-      <button data-tab="compare">Сравнение KPI</button>
+      <button data-tab="map" data-icon="map" aria-current="page">Карта</button>
+      <button data-tab="findings" data-icon="adjustments">Рекомендации <span id="findings-count"></span></button>
+      <button data-tab="compare" data-icon="chart">Сравнение KPI</button>
     </nav>
     <section id="map" class="tab-panel" aria-label="Карта процесса">
-      <div class="section-head"><div><h2>Маршрут заявки</h2><p class="muted" id="map-summary"></p></div>
-        <div class="switch" aria-label="Состояние процесса"><button data-mode="as_is" aria-pressed="true">As-Is</button><button data-mode="to_be" aria-pressed="false">To-Be</button></div>
-      </div>
       <div class="map-layout">
-        <div><div class="legend"><span class="key work">Работа</span><span class="key wait">Ожидание</span><span>мин / заявка</span></div>
-          <ol class="route" id="route"></ol></div>
-        <aside class="inspector" id="inspector" aria-label="Подробности этапа"></aside>
+        <div class="graph-panel">
+          <div class="section-head"><h2>Маршрут процесса</h2>
+            <div class="switch" aria-label="Состояние процесса"><button data-mode="as_is" aria-pressed="true">As-Is</button><button data-mode="to_be" aria-pressed="false">To-Be</button></div>
+          </div>
+          <div class="map-metrics" id="map-summary"></div>
+          <div class="route-head" aria-hidden="true"><span>Этап</span><span>Длительность</span><span>Минуты</span></div>
+          <ol class="route" id="route"></ol>
+        </div>
+        <aside class="inspector" id="inspector" tabindex="-1" aria-label="Подробности этапа"></aside>
       </div>
     </section>
     <section id="findings" class="tab-panel" aria-label="Рекомендации" hidden>
@@ -81,9 +85,9 @@
     </section>
     <p role="status" id="status"></p>
   </main>
-  <dialog id="edit-dialog">
+  <dialog id="edit-dialog" aria-labelledby="edit-name">
     <form id="edit-form">
-      <header class="dialog-head"><div><span class="muted">Параметры To-Be</span><h2 id="edit-name"></h2></div><button type="button" id="close-edit" aria-label="Закрыть">×</button></header>
+      <header class="dialog-head"><div><span class="muted">Параметры To-Be</span><h2 id="edit-name"></h2></div><button type="button" id="close-edit" data-icon="close" aria-label="Закрыть" title="Закрыть"></button></header>
       <p id="edit-policy"></p><p id="edit-error" role="alert" class="error" hidden></p>
       <div class="edit-grid">
         <label>Технология<select id="edit-tech"></select></label>

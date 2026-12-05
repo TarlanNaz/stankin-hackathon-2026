@@ -1,9 +1,10 @@
-import {$} from "./dom.js";
+import {$, addIcons} from "./dom.js";
 import {drawMap, drawFindings, drawComparison} from "./views.js";
 import {editStep} from "./editor.js";
 
 const state = {process: null, report: null, result: null, stepId: null, mode: "as_is", tab: "map", selected: new Set()};
 let busy = false;
+addIcons();
 const sessionKey = "fivedegrees.process.v1";
 
 function saveSession() {
@@ -69,6 +70,10 @@ function renderMap() {
     state.stepId = id;
     renderMap();
     $("route").querySelector('[aria-pressed="true"]').focus({preventScroll: true});
+    if (matchMedia("(max-width: 760px)").matches) {
+      $("inspector").focus({preventScroll: true});
+      $("inspector").scrollIntoView({block: "start"});
+    }
   }, openEditor);
 }
 
@@ -107,6 +112,8 @@ async function loadProcess(raw, saved = {}) {
   const p = state.process;
   $("title").textContent = p.name;
   $("description").textContent = p.description || "";
+  $("process-info").hidden = !p.description;
+  $("process-info").open = false;
   $("process-id").textContent = p.process_id;
   $("size").textContent = "Этапов: " + p.steps.length + " · Связей: " + p.steps.reduce((n, s) => n + s.next_steps.length, 0);
   $("findings-count").textContent = data.report.findings.length;
