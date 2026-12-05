@@ -6,15 +6,15 @@ import pytest
 from app.loader import JsonLoadError, build_process, load_json_file, parse_json_text
 from app.validator import validate_process, validate_scenario
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "Test data"
+EXAMPLES = Path(__file__).resolve().parents[1] / "alpha-bank" / "examples"
 
 
 def load_p001_dict() -> dict:
-    return load_json_file(DATA_DIR / "processes" / "P001.json")
+    return load_json_file(EXAMPLES / "P001.json")
 
 
 def load_p001_scenario_dict() -> dict:
-    return load_json_file(DATA_DIR / "scenario_P001_to_be.json")
+    return load_json_file(EXAMPLES / "scenario_P001_to_be.json")
 
 
 def test_p01_import_and_graph():

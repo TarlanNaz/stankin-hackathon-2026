@@ -7,8 +7,9 @@ from app.loader import build_process, build_scenario, load_json_file
 from app.models import ComparisonContext, StepOverride, ToBeScenario
 from app.scenario import apply_scenario
 
-DATA_DIR = Path(__file__).resolve().parents[1] / "Test data"
-EXPECTED = load_json_file(DATA_DIR / "tests" / "expected_public_metrics.json")
+CASE_DIR = Path(__file__).resolve().parents[1] / "alpha-bank"
+EXAMPLES = CASE_DIR / "examples"
+EXPECTED = load_json_file(CASE_DIR / "tests" / "expected_public_metrics.json")
 
 
 def assert_metrics_close(actual: dict, expected_key: str) -> None:
@@ -17,11 +18,11 @@ def assert_metrics_close(actual: dict, expected_key: str) -> None:
 
 
 def load_process(code: str):
-    return build_process(load_json_file(DATA_DIR / "processes" / f"{code}.json"))
+    return build_process(load_json_file(EXAMPLES / f"{code}.json"))
 
 
 def load_p001_scenario():
-    return build_scenario(load_json_file(DATA_DIR / "scenario_P001_to_be.json"))
+    return build_scenario(load_json_file(EXAMPLES / "scenario_P001_to_be.json"))
 
 
 def test_p02_p001_as_is_metrics():
