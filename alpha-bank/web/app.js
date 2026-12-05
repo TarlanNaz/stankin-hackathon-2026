@@ -94,7 +94,7 @@ function updateSelection() {
 }
 
 function renderFindings() {
-  drawFindings(state.report, state.selected, (key, checked) => {
+  drawFindings(state.process, state.report, state.selected, (key, checked) => {
     if (checked) state.selected.add(key);
     else state.selected.delete(key);
     updateSelection();

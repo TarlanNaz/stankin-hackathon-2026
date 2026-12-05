@@ -91,7 +91,11 @@ async function check(page) {
   await waitText(ui("process-id"), "P003");
   await tab("findings");
   assert.equal(await ui("apply-selected").isVisible(), false);
-  assert.ok((await ui("analysis-summary").innerText()).trim().length > 0);
+  await waitText(ui("analysis-summary"), "сохранить текущий процесс");
+  const waiting = ui("screening-values").locator("tr").filter({hasText: "Ожидание"});
+  await waitText(waiting, "3 мин");
+  await waitText(waiting, "Ответственный контроль исключений");
+  await waitText(waiting, "15 мин и 20%");
 }
 
 (async () => {

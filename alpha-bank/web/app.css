@@ -135,7 +135,13 @@ button.text-btn:hover:not(:disabled) { text-decoration: underline; background: t
 .selection span, #context-source { font-size: 13px; color: var(--muted) }
 #finding-list { border: 1px solid var(--line); background: white; border-radius: 14px; padding: 0 22px }
 .findings-head .actions { margin: 0 }
-#analysis-summary:not(:empty) { max-width: 62ch; padding: 16px 21px; border-left: 4px solid var(--work); background: white }
+.evidence-sheet { max-width: 770px; padding: 18px 22px; background: white; border: 1px solid var(--line); border-radius: 12px }
+.verdict { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; max-width: 65ch }
+.verdict > span { display: grid; place-items: center; flex: 0 0 28px; height: 28px; border-radius: 50%; color: var(--green); background: #e6f4eb }
+.verdict p { align-self: center; font-size: 15px; line-height: 1.45 }
+.screening-table caption { caption-side: bottom; text-align: left; padding-top: 11px; font-size: 12px; color: var(--muted) }
+.screening-table small { display: block; font-size: 12px; color: var(--muted) }
+.screening-table th, .screening-table td { text-align: start; vertical-align: top }
 .finding { display: grid; grid-template-columns: minmax(180px, .72fr) minmax(0, 1.28fr); gap: 20px; align-items: start; padding: 15px 0 }
 .finding + .finding { border-top: 1px solid var(--line) }
 .finding h3 { font-size: 16px; margin: 2px 0 6px }

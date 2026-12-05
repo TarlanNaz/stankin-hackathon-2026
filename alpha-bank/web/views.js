@@ -114,9 +114,27 @@ export function drawMap(state, choose, edit) {
   info.append(action, back);
 }
 
-export function drawFindings(report, selected, onSelection) {
+function drawScreening(process, thresholds) {
+  const values = $("screening-values");
+  values.replaceChildren();
+  for (const [label, kind] of [["Работа", "processing"], ["Ожидание", "waiting"]]) {
+    const field = kind + "_min";
+    const longest = process.steps.reduce((best, step) => step[field] > best[field] ? step : best);
+    const total = process.steps.reduce((sum, step) => sum + step[field], 0);
+    const observed = element("td", number(longest[field]) + " мин · " + (total ? number(100 * (longest[field] / total)) + "%" : "—"));
+    observed.append(element("small", longest.name));
+    const limit = number(thresholds[field]) + " мин и " + number(100 * thresholds[kind + "_share"]) + "%";
+    const row = element("tr");
+    row.append(element("th", label), observed, element("td", limit));
+    values.append(row);
+  }
+}
+
+export function drawFindings(process, report, selected, onSelection) {
   const hasFindings = report.findings.length > 0;
+  $("no-change").hidden = hasFindings;
   $("analysis-summary").textContent = hasFindings ? "" : report.summary;
+  if (!hasFindings) drawScreening(process, report.thresholds);
   document.querySelector(".selection").hidden = !hasFindings;
   const list = $("finding-list");
   list.replaceChildren();

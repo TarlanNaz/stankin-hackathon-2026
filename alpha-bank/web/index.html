@@ -60,7 +60,14 @@
       <div class="section-head findings-head"><h2>Узкие места</h2>
         <div class="actions selection"><span id="selection-count"></span><button id="select-all">Выбрать все</button><button id="apply-selected" class="primary" data-icon="check">Создать сценарий</button></div>
       </div>
-      <p class="muted" id="analysis-summary"></p>
+      <section id="no-change" class="evidence-sheet" aria-label="Обоснование вывода" hidden>
+        <div class="verdict"><span data-icon="check" aria-hidden="true"></span><p id="analysis-summary"></p></div>
+        <table class="screening-table">
+          <caption>Для отбора этап должен достичь обоих порогов в своей категории.</caption>
+          <thead><tr><th scope="col">Категория</th><th scope="col">Максимум на этапе</th><th scope="col">Порог отбора</th></tr></thead>
+          <tbody id="screening-values"></tbody>
+        </table>
+      </section>
       <div id="finding-list"></div>
     </section>
     <section id="compare" class="tab-panel" aria-label="Сравнение KPI" hidden>
