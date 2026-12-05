@@ -45,6 +45,66 @@ def validate_process_schema(data: Any) -> list[ValidationErrorItem]:
     return [format_schema_error(err) for err in errors]
 
 
+def validate_process_logic(data: dict) -> list[ValidationErrorItem]:
+    errors: list[ValidationErrorItem] = []
+    steps = data.get("steps", [])
+    seen_ids: set[str] = set()
+    all_ids: set[str] = set()
+
+    for index, step in enumerate(steps):
+        step_id = step["step_id"]
+        if step_id in seen_ids:
+            errors.append(
+                ValidationErrorItem(
+                    field=f"steps[{index}].step_id",
+                    message=f"Дублирующийся step_id: {step_id}",
+                    code="duplicate_step_id",
+                )
+            )
+        seen_ids.add(step_id)
+        all_ids.add(step_id)
+
+    last_index = len(steps) - 1
+    for index, step in enumerate(steps):
+        step_id = step["step_id"]
+        next_steps = step["next_steps"]
+
+        for link_index, target_id in enumerate(next_steps):
+            if target_id not in all_ids:
+                errors.append(
+                    ValidationErrorItem(
+                        field=f"steps[{index}].next_steps[{link_index}]",
+                        message=f"Шаг {step_id} ссылается на несуществующий step_id: {target_id}",
+                        code="unknown_next_step",
+                    )
+                )
+
+        if index == last_index:
+            if len(next_steps) != 0:
+                errors.append(
+                    ValidationErrorItem(
+                        field=f"steps[{index}].next_steps",
+                        message=f"Последний шаг {step_id} не должен иметь next_steps",
+                        code="invalid_last_step_links",
+                    )
+                )
+        else:
+            expected_next = steps[index + 1]["step_id"]
+            if len(next_steps) != 1 or next_steps[0] != expected_next:
+                errors.append(
+                    ValidationErrorItem(
+                        field=f"steps[{index}].next_steps",
+                        message=f"Для линейного процесса шаг {step_id} должен вести строго к {expected_next}",
+                        code="non_linear_next_steps",
+                    )
+                )
+
+    return errors
+
+
 def validate_process(data: Any) -> ValidationResult:
-    errors = validate_process_schema(data)
-    return ValidationResult(is_valid=len(errors) == 0, errors=tuple(errors))
+    schema_errors = validate_process_schema(data)
+    if schema_errors:
+        return ValidationResult(is_valid=False, errors=tuple(schema_errors))
+    logic_errors = validate_process_logic(data)
+    return ValidationResult(is_valid=len(logic_errors) == 0, errors=tuple(logic_errors))
