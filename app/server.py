@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[1] / "alpha-bank"
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
-from process_model import InputError, compare, metrics
+from check_order import analyze_checks
+from pilot import plan_pilot
+from process_model import InputError, compare, compare_validated, metrics, validate_source
 from recommendations.recommendations import analyze_process
 from scenario_adapter import scenario_from_selection
 
@@ -27,8 +29,9 @@ EXAMPLE_CATALOG = [
     for file, process in EXAMPLE_PROCESSES.items()
 ]
 ASSETS = {"/": WEB / "index.html", **{"/" + name: WEB / name for name in
-          ("app.css", "app.js", "views.js", "editor.js", "dom.js")}}
+          ("app.css", "app.js", "views.js", "editor.js", "dom.js", "optimization.js")}}
 ASSETS.update({"/examples/" + p.name: p for p in EXAMPLES.glob("*.json")})
+ASSETS["/demo/check-outcomes.json"] = ROOT / "demo" / "check-outcomes.json"
 MAX_BODY = 2 * 1024 * 1024
 
 
@@ -56,6 +59,11 @@ def read_json(raw):
 
 
 def dispatch(path, data):
+    if path == "/api/check-order":
+        profile = data.get("profile") if isinstance(data, dict) else None
+        if isinstance(profile, str):
+            profile = read_json(profile.encode("utf-8"))
+        return analyze_checks(profile)
     if not isinstance(data, dict) or "process" not in data:
         raise InputError("Передайте исходный JSON в поле process.")
     process = data["process"]
@@ -68,16 +76,20 @@ def dispatch(path, data):
             if scenario is None:
                 raise InputError("Сценарий должен содержать объект JSON.")
         return compare(process, scenario)
-    baseline = compare(process, data.get("scenario") if path == "/api/open" else None)
-    report = analyze_process(process)
+    validate_source(process)
     if path == "/api/open":
+        baseline = compare_validated(process, data.get("scenario"))
+        report = analyze_process(process)
         example = next((name for name, original in EXAMPLE_PROCESSES.items() if process == original), None)
         return {"process": process, "report": report, "comparison": baseline, "examples": EXAMPLE_CATALOG,
                 "current_example": example, "example_scenario": "scenario_P001_to_be" if example == "P001" else None}
+    report = analyze_process(process)
+    if path == "/api/pilot":
+        return plan_pilot(process, report, data.get("objective"), data.get("mode"), data.get("value"), data.get("efforts"))
     scenario = scenario_from_selection(process, report, data.get("selected"))
     if "comparison_context" in data:
         scenario["comparison_context"] = data["comparison_context"]
-    return compare(process, scenario)
+    return compare_validated(process, scenario)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -105,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {"/api/open", "/api/compare", "/api/propose"}:
+        if path not in {"/api/open", "/api/compare", "/api/propose", "/api/pilot", "/api/check-order"}:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         try:

@@ -45,8 +45,17 @@ def metrics(steps, context):
             "monthly_labor_hours": hours, "monthly_labor_cost_rub": hours * context["hourly_cost_rub"]}
 
 
-def compare(process, scenario=None):
+def validate_source(process):
     require_valid(check_process(process).errors)
+
+
+def compare(process, scenario=None):
+    validate_source(process)
+    return compare_validated(process, scenario)
+
+
+def compare_validated(process, scenario=None):
+    """Compare a scenario against a source already validated in this request."""
     if scenario is None:
         scenario = empty_scenario(process)
     require_valid(validate_scenario_schema(scenario))

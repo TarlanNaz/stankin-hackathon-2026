@@ -1,6 +1,7 @@
 import {$, addIcons, element, icon, number} from "./dom.js";
 import {drawMap, drawFindings, drawComparison, drawVariant, preparePrintReport} from "./views.js";
 import {editStep} from "./editor.js";
+import {initOptimization} from "./optimization.js";
 
 const state = {process: null, report: null, result: null, stepId: null, mode: "as_is", tab: "map", selected: new Set(), variant: null};
 let busy = false;
@@ -64,6 +65,14 @@ async function run(action) {
   }
 }
 
+const optimization = initOptimization(api, selected => {
+  state.selected = new Set(selected.map(m => JSON.stringify([m.step_id, m.technology])));
+  renderFindings();
+  showTab("findings");
+  $("apply-selected").focus();
+  saveSession();
+});
+
 function showTab(tab) {
   state.tab = tab;
   document.querySelectorAll(".tab-panel").forEach(panel => panel.hidden = panel.id !== tab);
@@ -71,6 +80,7 @@ function showTab(tab) {
     if (b.dataset.tab === tab) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
+  if (tab === "optimize") optimization.show();
 }
 
 function renderMap() {
@@ -148,7 +158,8 @@ async function loadProcess(raw, saved = {}) {
   $("findings-count").textContent = data.report.findings.length;
   $("reference").hidden = !state.exampleScenario;
   renderExamples(data.examples, data.current_example);
-  showTab(["map", "findings", "compare"].includes(saved.tab) ? saved.tab : "map");
+  optimization.reset(p, data.report);
+  showTab(["map", "findings", "compare", "optimize"].includes(saved.tab) ? saved.tab : "map");
   renderFindings();
   renderResult();
 }

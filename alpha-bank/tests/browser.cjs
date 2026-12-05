@@ -125,6 +125,62 @@ async function check(page) {
   assert.equal(await ui("contributions").isVisible(), false);
 }
 
+async function checkOptimization(page) {
+  const ui = id => page.locator("#" + id);
+  const tab = name => page.locator('[data-tab="' + name + '"]').click();
+  const text = (id, value) => ui(id).filter({hasText: value}).waitFor();
+  await ui("process-file").setInputFiles(example("P002"));
+  await text("process-id", "P002");
+  await tab("optimize");
+  await text("pilot-gain", /^96$/);
+  await text("pilot-stages", "Согласование руководителем");
+  await ui("pilot-mode").selectOption("budget");
+  await text("pilot-feedback", "Укажите оценку каждого этапа");
+  await ui("pilot-value").fill("5");
+  for (const [id, days] of Object.entries({s1:5, s2:3, s3:2, s4:10})) {
+    await ui("pilot-efforts").locator('[data-step-id="' + id + '"]').fill(String(days));
+  }
+  await text("pilot-gain", "20,5");
+  await text("pilot-explanation", "5 из 5");
+  assert.equal(await ui("pilot-stages").locator("li").count(), 2);
+  await ui("pilot-mode").selectOption("limit");
+  await ui("pilot-objective").selectOption("work");
+  await text("pilot-gain", /^18$/);
+  await ui("pilot-mode").selectOption("target");
+  await ui("pilot-value").fill("38.5");
+  await text("pilot-gain", "38,5");
+  assert.equal(await ui("pilot-stages").locator("li").count(), 3);
+  await ui("pilot-choose").click();
+  assert.equal(await ui("finding-list").locator('input:checked').count(), 3);
+  await ui("apply-selected").click();
+  await text("scenario-name", "Выбранные рекомендации");
+
+  await tab("optimize");
+  await ui("pilot-value").fill("1000");
+  await text("pilot-explanation", "выше расчётного предела");
+  await ui("checks-panel").locator("summary").click();
+  await ui("checks-example").click();
+  await text("checks-summary", "285");
+  assert.equal(await ui("checks-sample").inputValue(), "holdout");
+  await text("checks-effect", "177");
+  await ui("checks-sample").selectOption("train");
+  await text("checks-effect", "365");
+  await ui("checks-file").setInputFiles({name: "invalid.json", mimeType: "application/json", buffer: Buffer.from("{}")});
+  await text("checks-status", "от 1 до 12");
+  assert.equal(await ui("checks-output").isVisible(), false);
+  const profile = {checks: [{name:"A", duration_ms:0}], outcomes: {"0":2, "1":7}};
+  await ui("checks-file").setInputFiles({name: "counts.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(profile))});
+  await text("checks-source", "counts.json");
+  assert.equal(await ui("checks-sample-label").isVisible(), false);
+  await text("checks-effect", "без изменения");
+  await ui("process-file").setInputFiles(example("P003"));
+  await text("process-id", "P003");
+  await tab("optimize");
+  await text("pilot-gain", /^0$/);
+  assert.equal(await ui("pilot-choose").isVisible(), false);
+  assert.equal(await ui("checks-output").isVisible(), false);
+}
+
 (async () => {
   const browser = await firefox.launch();
   try {
@@ -134,6 +190,7 @@ async function check(page) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await check(page);
+    await checkOptimization(page);
     assert.deepEqual(errors, []);
     console.log("Browser checks passed");
   } finally {
