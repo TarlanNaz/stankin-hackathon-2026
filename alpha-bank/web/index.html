@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#191821">
+  <link rel="icon" href="data:,">
+  <title>Process Architect · FiveDegrees</title>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="mast-inner">
+      <div class="brand"><b class="brandmark" aria-hidden="true">5°</b><span>Process Architect</span></div>
+      <span class="product">FiveDegrees</span>
+      <div class="imports">
+        <label class="sr" for="example">Демонстрационный процесс</label>
+        <span class="sample-picker" data-icon="folder"><select id="example" title="Открыть учебный процесс">
+          <option value="">Примеры</option>
+          <option value="P001">P001 · Корпоративная заявка</option>
+          <option value="P002">P002 · Управленческий отчёт</option>
+          <option value="P003">P003 · Внутренний запрос</option>
+        </select></span>
+        <button id="open-process" type="button" class="upload-btn" data-icon="upload">Открыть JSON</button>
+        <input type="file" id="process-file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </header>
+  <main>
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="storage-warning" class="error" role="status" hidden>Браузер не смог сохранить черновик этой вкладки. Скачайте сценарий в разделе сравнения.</p>
+    <section class="intro">
+      <div class="identity"><span id="process-id"></span><span id="size"></span></div>
+      <div class="headline"><h1 id="title">Загрузка процесса…</h1>
+        <details id="process-info" class="process-info"><summary data-icon="info" aria-label="Описание процесса" title="Описание процесса"></summary><p id="description"></p></details>
+      </div>
+    </section>
+    <nav class="tabs" aria-label="Разделы процесса">
+      <button data-tab="map" data-icon="map" aria-current="page">Карта</button>
+      <button data-tab="findings" data-icon="adjustments">Рекомендации <span id="findings-count"></span></button>
+      <button data-tab="compare" data-icon="chart">Сравнение KPI</button>
+    </nav>
+    <section id="map" class="tab-panel" aria-label="Карта процесса">
+      <div class="map-layout">
+        <div class="graph-panel">
+          <div class="section-head"><h2>Маршрут процесса</h2>
+            <div class="switch" aria-label="Состояние процесса"><button data-mode="as_is" aria-pressed="true">As-Is</button><button data-mode="to_be" aria-pressed="false">To-Be</button></div>
+          </div>
+          <div class="map-metrics" id="map-summary"></div>
+          <div class="route-head" aria-hidden="true"><span>Этап</span><span>Длительность</span><span>Минуты</span></div>
+          <ol class="route" id="route"></ol>
+        </div>
+        <aside class="inspector" id="inspector" tabindex="-1" aria-label="Подробности этапа"></aside>
+      </div>
+    </section>
+    <section id="findings" class="tab-panel" aria-label="Рекомендации" hidden>
+      <div class="section-head findings-head"><h2>Узкие места</h2>
+        <div class="actions selection"><span id="selection-count"></span><button id="select-all">Выбрать все</button><button id="apply-selected" class="primary" data-icon="check">Создать сценарий</button></div>
+      </div>
+      <p class="muted" id="analysis-summary"></p>
+      <div id="finding-list"></div>
+    </section>
+    <section id="compare" class="tab-panel" aria-label="Сравнение KPI" hidden>
+      <div class="section-head scenario-head">
+        <div class="scenario-heading"><h2 id="scenario-name">Рабочий сценарий</h2>
+          <details class="process-info"><summary data-icon="info" aria-label="Описание сценария" title="Описание сценария"></summary><p id="scenario-detail"></p></details>
+        </div>
+        <div class="actions scenario-actions">
+          <button id="reference" data-icon="play" title="Применить контрольный сценарий организаторов">Пример To-Be</button>
+          <button id="open-scenario" data-icon="upload" title="Загрузить сценарий из JSON" aria-label="Загрузить сценарий из JSON"></button>
+          <button id="export" data-icon="download" title="Скачать сценарий в JSON">Скачать JSON</button>
+          <button id="print" data-icon="print" title="Печать или сохранение отчёта в PDF" aria-label="Печать или сохранение отчёта в PDF"></button>
+          <button id="reset" data-icon="reset" title="Сбросить сценарий" aria-label="Сбросить сценарий"></button>
+          <input type="file" id="scenario-file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div class="compare-layout">
+        <div class="comparison-sheet"><div id="effect" class="effect"></div>
+          <div class="cycle-summary"><h3>Цикл заявки</h3><div id="cycle-bars"></div></div>
+          <table><caption class="sr">Показатели на единых условиях</caption><thead><tr><th>Показатель</th><th>As-Is</th><th>To-Be</th><th>Сокращение</th></tr></thead><tbody id="metrics"></tbody></table>
+          <p class="footnote">Оценка учитывает только стоимость активной работы. Внедрение и сопровождение рассчитываются отдельно.</p>
+          <section id="sensitivity" class="sensitivity" hidden>
+            <label for="realized">Доля сокращения очереди на пилоте</label>
+            <div class="range-control"><input type="range" id="realized" min="0" max="100" step="5" value="50"><output id="share" for="realized"></output></div>
+            <p id="stress-result" aria-live="polite"></p>
+          </section>
+        </div>
+        <div class="comparison-aside"><form class="inspector" id="context-form"><h3>Условия сравнения</h3><p class="muted" id="context-source"></p>
+          <label>Заявок в месяц<input id="volume" type="number" min="1" step="1" required></label>
+          <label>Ставка, ₽/ч<input id="rate" type="number" min="0" step="any" required></label>
+          <button type="submit" class="primary" data-icon="chart">Пересчитать</button><button type="button" class="text-btn" id="reset-context">Вернуть исходные условия</button>
+        </form>
+        <details id="variant-panel" class="inspector variant-panel"><summary>Сравнить два сценария</summary>
+          <div class="variant-controls"><label for="variant-label">Название варианта</label>
+            <input id="variant-label" type="text" maxlength="64" placeholder="Например, короткая очередь">
+            <button id="pin-variant" type="button" data-icon="layers">Запомнить текущий</button>
+          </div>
+          <div id="variant-result" hidden>
+            <table><caption id="variant-title"></caption><thead><tr><th>Мин/заявку</th><th>Вариант</th><th>Сейчас</th></tr></thead><tbody id="variant-values"></tbody></table>
+            <button id="clear-variant" class="text-btn" type="button">Убрать вариант</button>
+          </div>
+        </details></div>
+      </div>
+    </section>
+    <p role="status" id="status"></p>
+  </main>
+  <article id="print-report" class="print-report" aria-label="Отчёт по сценарию"></article>
+  <dialog id="edit-dialog" aria-labelledby="edit-name">
+    <form id="edit-form">
+      <header class="dialog-head"><div><span class="muted">Параметры To-Be</span><h2 id="edit-name"></h2></div><button type="button" id="close-edit" data-icon="close" aria-label="Закрыть" title="Закрыть"></button></header>
+      <p id="edit-policy"></p><p id="edit-error" role="alert" class="error" hidden></p>
+      <label>Технология<select id="edit-tech"></select></label>
+      <label>Почему подходит<textarea id="edit-why" rows="2" required></textarea></label>
+      <details class="review-control" id="edit-review"><summary>Участие человека</summary>
+        <label>Кто и как проверяет<input id="edit-human" type="text"></label>
+      </details>
+      <div class="edit-grid" id="time-fields"></div>
+      <div class="actions"><button type="submit" class="primary" data-icon="check">Сохранить этап</button><button type="button" id="clear-step">Вернуть исходный этап</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

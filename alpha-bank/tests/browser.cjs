@@ -1,0 +1,101 @@
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const { firefox } = require("playwright");
+
+const base = process.argv[2] || "http://127.0.0.1:8000";
+const example = name => path.join(__dirname, "..", "examples", name + ".json");
+
+async function check(page) {
+  const ui = id => page.locator("#" + id);
+  const tab = name => page.locator('[data-tab="' + name + '"]').click();
+  const waitText = (locator, text) => locator.filter({ hasText: text }).waitFor();
+  await page.goto(base);
+  await waitText(ui("process-id"), "P001");
+  await page.locator(".stage").nth(4).click();
+  await ui("inspector").getByRole("button").click();
+  const work = ui("time-fields").locator("fieldset").first();
+  await work.locator("select").selectOption("factor");
+  await work.locator("input").fill("0.5");
+  assert.equal(await work.locator("input").evaluate(input => input.validity.rangeUnderflow), true);
+  await ui("close-edit").click();
+  await page.locator(".stage").nth(1).click();
+  await ui("inspector").getByRole("button").click();
+  await ui("edit-tech").selectOption("ocr_llm_human_review");
+  assert.equal(await ui("edit-review").getAttribute("open"), "");
+  assert.equal(await ui("edit-human").evaluate(input => input.required), true);
+  await ui("close-edit").click();
+  await tab("findings");
+  const measure = page.locator(".measure").first();
+  assert.equal(await ui("apply-selected").isDisabled(), true);
+  await measure.locator("summary").click();
+  await waitText(measure.locator(".evidence-body"), "Риск");
+  await measure.getByRole("checkbox").check();
+  await waitText(ui("selection-count"), "Выбрано 1");
+  await ui("apply-selected").click();
+  await waitText(ui("status"), "Сценарий собран");
+  assert.equal(await ui("compare").isVisible(), true);
+  await tab("compare");
+  await ui("reference").click();
+  await waitText(ui("effect"), /520\s*000/);
+  await waitText(ui("cycle-bars"), "248 мин");
+  await ui("realized").focus();
+  await ui("realized").press("Home");
+  await waitText(ui("stress-result"), "287 мин");
+  await ui("realized").press("End");
+  await waitText(ui("stress-result"), "248 мин");
+  await ui("variant-panel").locator("summary").click();
+  await ui("variant-label").fill("Контроль");
+  await ui("pin-variant").click();
+  await waitText(ui("variant-title"), "Контроль");
+  await page.emulateMedia({ media: "print" });
+  await page.evaluate(() => dispatchEvent(new Event("beforeprint")));
+  await waitText(ui("print-report"), "Контроль");
+  await waitText(ui("print-report"), "Допущение по ожиданию");
+  await waitText(ui("print-report"), /520\s*000/);
+  assert.equal(await ui("print-report").isVisible(), true);
+  assert.equal(await ui("context-form").isVisible(), false);
+  await page.emulateMedia({ media: "screen" });
+  await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  await ui("volume").fill("2000");
+  await ui("context-form").locator('[type="submit"]').click();
+  await waitText(ui("effect"), /1\s*040\s*000/);
+  await page.reload();
+  await waitText(ui("effect"), /1\s*040\s*000/);
+  assert.equal(await ui("volume").inputValue(), "2000");
+
+  await ui("reset").click();
+  await waitText(ui("scenario-name"), "Рабочий сценарий");
+  await page.reload();
+  await waitText(ui("scenario-name"), "Рабочий сценарий");
+  assert.equal(await ui("volume").inputValue(), "1000");
+  const cycle = ui("variant-values").locator("tr").last();
+  assert.deepEqual(await cycle.locator("td").allTextContents(), ["248", "313"]);
+  await ui("process-file").setInputFiles(example("P002"));
+  await waitText(ui("process-id"), "P002");
+  await page.reload();
+  await waitText(ui("process-id"), "P002");
+  await tab("compare");
+  assert.equal(await ui("reference").isVisible(), false);
+  assert.equal(await ui("variant-result").getAttribute("hidden"), "");
+  await ui("example").selectOption("P003");
+  await waitText(ui("process-id"), "P003");
+  await tab("findings");
+  assert.equal(await ui("apply-selected").isVisible(), false);
+  assert.ok((await ui("analysis-summary").innerText()).trim().length > 0);
+}
+
+(async () => {
+  const browser = await firefox.launch();
+  try {
+    const page = await browser.newPage({ locale: "ru-RU" });
+    page.setDefaultTimeout(7500);
+    page.on("dialog", dialog => dialog.accept());
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await check(page);
+    assert.deepEqual(errors, []);
+    console.log("Browser checks passed");
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
