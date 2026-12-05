@@ -15,11 +15,11 @@ if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))
 
 from check_order import analyze_checks
-from pilot import plan_pilot
+from pilot_batch import build_pilot, profile_from, run_batch
 from queue_events import analyze_queue_events
 from process_model import InputError, compare, compare_validated, metrics, validate_source
 from recommendations.recommendations import analyze_process
-from scenario_adapter import scenario_from_pilot, scenario_from_selection
+from scenario_adapter import scenario_from_selection
 
 WEB = ROOT / "web"
 EXAMPLES = ROOT / "examples"
@@ -61,6 +61,8 @@ def read_json(raw):
 
 
 def dispatch(path, data):
+    if path == "/api/pilot-batch":
+        return run_batch(data, read_json)
     if path == "/api/check-order":
         profile = data.get("profile") if isinstance(data, dict) else None
         if isinstance(profile, str):
@@ -90,9 +92,8 @@ def dispatch(path, data):
         log = data.get("log")
         return analyze_queue_events(process, report, read_json(log.encode("utf-8")) if isinstance(log, str) else log)
     if path == "/api/pilot":
-        plan = plan_pilot(process, report, data.get("objective"), data.get("mode"), data.get("value"),
-                          data.get("efforts"), data.get("queue_risk"))
-        plan["scenario"] = scenario_from_pilot(process, report, plan)
+        plan = build_pilot(process, report, data)
+        plan["profile"] = profile_from(process, data)
         return plan
     scenario = scenario_from_selection(process, report, data.get("selected"))
     if "comparison_context" in data:
@@ -125,13 +126,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in {"/api/open", "/api/compare", "/api/propose", "/api/pilot", "/api/check-order", "/api/queue-events"}:
+        if path not in {"/api/open", "/api/compare", "/api/propose", "/api/pilot", "/api/pilot-batch", "/api/check-order", "/api/queue-events"}:
             self.send_error(HTTPStatus.NOT_FOUND)
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= MAX_BODY:
-                self.json_response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": "Пустой запрос или превышен лимит 2 МБ."})
+            limit = 4 * MAX_BODY if path == "/api/pilot-batch" else MAX_BODY
+            if not 0 < length <= limit:
+                self.json_response(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"error": f"Пустой запрос или превышен лимит {limit // 1048576} МБ."})
                 return
             result = dispatch(path, read_json(self.rfile.read(length)))
             self.json_response(HTTPStatus.OK, result)
