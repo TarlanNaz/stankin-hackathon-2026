@@ -1,7 +1,15 @@
 import math
 from typing import Optional
 
-from app.models import ComparisonContext, KpiMetrics, Process
+from app.models import (
+    ComparisonContext,
+    KpiComparison,
+    KpiDelta,
+    KpiMetrics,
+    Process,
+    ToBeScenario,
+)
+from app.scenario import apply_scenario
 
 
 def resolve_context(
@@ -58,3 +66,58 @@ def calculate_kpi(
         monthly_volume=volume,
         hourly_cost_rub=rate,
     )
+
+
+def compare_kpi(
+    as_is_process: Process,
+    to_be_process: Process,
+    comparison_context: Optional[ComparisonContext] = None,
+) -> KpiComparison:
+    volume, rate, is_custom = resolve_context(as_is_process, comparison_context)
+    as_is_metrics = calculate_kpi(as_is_process, volume, rate)
+    to_be_metrics = calculate_kpi(to_be_process, volume, rate)
+
+    active_saved = as_is_metrics.active_minutes - to_be_metrics.active_minutes
+    waiting_saved = as_is_metrics.waiting_minutes - to_be_metrics.waiting_minutes
+    cycle_saved = as_is_metrics.cycle_minutes - to_be_metrics.cycle_minutes
+    hours_saved = as_is_metrics.monthly_labor_hours - to_be_metrics.monthly_labor_hours
+    cost_saved = as_is_metrics.monthly_labor_cost_rub - to_be_metrics.monthly_labor_cost_rub
+
+    active_reduction_percent = (
+        active_saved / as_is_metrics.active_minutes * 100.0
+        if as_is_metrics.active_minutes > 0
+        else None
+    )
+    cycle_reduction_percent = (
+        cycle_saved / as_is_metrics.cycle_minutes * 100.0
+        if as_is_metrics.cycle_minutes > 0
+        else None
+    )
+
+    delta = KpiDelta(
+        active_saved_per_case_min=active_saved,
+        waiting_saved_per_case_min=waiting_saved,
+        cycle_saved_per_case_min=cycle_saved,
+        monthly_labor_hours_saved=hours_saved,
+        gross_labor_saving_rub_per_month=cost_saved,
+        active_reduction_percent=active_reduction_percent,
+        cycle_reduction_percent=cycle_reduction_percent,
+    )
+    return KpiComparison(
+        as_is=as_is_metrics,
+        to_be=to_be_metrics,
+        delta=delta,
+        is_custom_context=is_custom,
+    )
+
+
+def evaluate_scenario(
+    as_is_process: Process,
+    scenario: Optional[ToBeScenario] = None,
+    comparison_context: Optional[ComparisonContext] = None,
+) -> KpiComparison:
+    context = comparison_context
+    if context is None and scenario is not None:
+        context = scenario.comparison_context
+    to_be_process = apply_scenario(as_is_process, scenario)
+    return compare_kpi(as_is_process, to_be_process, context)
