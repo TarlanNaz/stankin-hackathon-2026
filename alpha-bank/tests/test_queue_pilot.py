@@ -40,6 +40,26 @@ class QueuePilotTests(unittest.TestCase):
         self.assertEqual({s["step_id"] for s in result["stages"] if s["adverse"]}, {"s5"})
         self.assertEqual(self.plan("P003", {"failures": 1})["stages"], [])
 
+    def test_selected_plan_survives_official_round_trip(self):
+        for name, risk, count in (("P001", {"failures": 1}, 2),
+                                  ("P002", {"failures": 1, "bounds": {"s4": {"low": 30, "high": 50}}}, 1),
+                                  ("P002", {"bounds": {"s4": {"high": 35.25}}}, 1),
+                                  ("P003", {}, 4)):
+            plan = self.plan(name, risk, count)
+            scenario = plan["scenario"]
+            scenario["comparison_context"] = {"monthly_volume": 700, "hourly_cost_rub": 900}
+            compare = dispatch("/api/compare", {"process": EXAMPLE_PROCESSES[name], "scenario": scenario})
+            self.assertAlmostEqual(compare["delta"]["cycle_saved_per_case_min"], plan["gain_min"])
+            self.assertEqual(compare["context"]["monthly_volume"], 700)
+            self.assertEqual([(s["step_id"], s["next_steps"]) for s in compare["steps"]],
+                             [(s["step_id"], s["next_steps"]) for s in EXAMPLE_PROCESSES[name]["steps"]])
+            for edit in scenario["step_overrides"]:
+                if "waiting_min" in edit:
+                    self.assertIn("В этом варианте учтено", edit["waiting_assumption"])
+        p = self.plan("P001", {"failures": 1}, 2)["scenario"]
+        edit = next(s for s in p["step_overrides"] if s["step_id"] == "s5")
+        self.assertEqual((edit["technology"], edit["waiting_min"]), ("manual", 120))
+
     def test_caps_and_invalid_inputs(self):
         result = self.plan("P002", {"bounds": {"s4": {"high": 12}}})
         self.assertEqual(result["stages"][0]["step_id"], "s1")

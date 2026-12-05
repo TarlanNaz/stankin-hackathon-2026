@@ -1,5 +1,7 @@
 """Translate selected recommendations into one official scenario override per step."""
 
+from fractions import Fraction
+
 from process_model import InputError, empty_scenario
 
 TECHNOLOGIES = {"rules": "rules_api", "api": "rules_api", "rpa": "rpa", "ml": "classic_ml",
@@ -49,4 +51,30 @@ def scenario_from_selection(process, report, selected):
         scenario["step_overrides"].append(edit)
     if requested:
         raise InputError("Выбранная рекомендация отсутствует в анализе этого процесса.")
+    return scenario
+
+
+def scenario_from_pilot(process, report, plan):
+    scenario = scenario_from_selection(process, report, plan["selected"])
+    scenario["scenario_id"] = "pilot"
+    scenario["name"] = "Пилот с учётом риска" if plan["queue_failures"] else "План пилота"
+    scope = {"limit": "Лимит этапов", "target": "Целевое сокращение в минутах", "budget": "Бюджет в человеко-днях"}
+    metric = "цикла" if plan["objective"] == "cycle" else "работы"
+    scenario["note"] = (f"{scope[plan['mode']]} — {plan['value']}. До {plan['queue_failures']} очередей могут "
+                        f"дать нижнюю оценку. Расчётное сокращение {metric} — {plan['gain_min']:g} мин на заявку "
+                        f"при принятой гипотезе о работе.")
+    originals = {s["step_id"]: s for s in process["steps"]}
+    stages = {s["step_id"]: s for s in plan["stages"]}
+    for edit in scenario["step_overrides"]:
+        if "waiting_min" not in edit:
+            continue
+        sid = edit["step_id"]
+        stage = stages[sid]
+        original = Fraction(str(originals[sid]["waiting_min"]))
+        saved = Fraction(str(stage["wait_min"]))
+        nominal = stage["nominal_wait_min"]
+        if original - Fraction(str(edit["waiting_min"])) != saved:
+            edit["waiting_min"] = float(max(0, original - saved))
+        edit["waiting_assumption"] += (f" Плановый выигрыш от очереди — {nominal:g} мин. "
+                                       f"В этом варианте учтено {stage['wait_min']:g} мин.")
     return scenario

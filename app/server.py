@@ -19,7 +19,7 @@ from pilot import plan_pilot
 from queue_events import analyze_queue_events
 from process_model import InputError, compare, compare_validated, metrics, validate_source
 from recommendations.recommendations import analyze_process
-from scenario_adapter import scenario_from_selection
+from scenario_adapter import scenario_from_pilot, scenario_from_selection
 
 WEB = ROOT / "web"
 EXAMPLES = ROOT / "examples"
@@ -90,8 +90,10 @@ def dispatch(path, data):
         log = data.get("log")
         return analyze_queue_events(process, report, read_json(log.encode("utf-8")) if isinstance(log, str) else log)
     if path == "/api/pilot":
-        return plan_pilot(process, report, data.get("objective"), data.get("mode"), data.get("value"),
+        plan = plan_pilot(process, report, data.get("objective"), data.get("mode"), data.get("value"),
                           data.get("efforts"), data.get("queue_risk"))
+        plan["scenario"] = scenario_from_pilot(process, report, plan)
+        return plan
     scenario = scenario_from_selection(process, report, data.get("selected"))
     if "comparison_context" in data:
         scenario["comparison_context"] = data["comparison_context"]
