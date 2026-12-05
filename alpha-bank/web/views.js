@@ -4,7 +4,7 @@ const approaches = {
   api: ["Передавать данные через API", "layers"], rules: ["Сверять по правилам", "rules"],
   rpa: ["Автоматизировать ввод", "inbox"], ml: ["Проверить модель прогноза", "chart"],
   genai: ["Готовить черновик с проверкой", "file"], workflow: ["Пересмотреть очередь", "wait"],
-  manual: ["Сохранить ручной этап", "person"]
+  report_template: ["Заполнять показатели по шаблону", "chart"], manual: ["Сохранить ручной этап", "person"]
 };
 
 const stepIcons = {

@@ -3,7 +3,7 @@
 from process_model import InputError, empty_scenario
 
 TECHNOLOGIES = {"rules": "rules_api", "api": "rules_api", "rpa": "rpa", "ml": "classic_ml",
-                "genai": "ocr_llm_human_review", "manual": "manual"}
+                "genai": "ocr_llm_human_review", "report_template": "template_automation", "manual": "manual"}
 
 
 def scenario_from_selection(process, report, selected):

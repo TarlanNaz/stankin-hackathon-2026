@@ -18,7 +18,7 @@ class PilotTests(unittest.TestCase):
                                        "mode": mode, "value": value})
 
     def test_examples_transfer_to_real_scenario(self):
-        for name, cycle, work in [("P001", 42.9, 6.9), ("P002", 126.25, 30.25), ("P003", 0, 0)]:
+        for name, cycle, work in [("P001", 42.9, 6.9), ("P002", 134.5, 38.5), ("P003", 0, 0)]:
             for objective, maximum in [("cycle", cycle), ("work", work)]:
                 plan = self.plan(name, objective, "target", 10_000)
                 self.assertFalse(plan["reachable"])
@@ -33,6 +33,15 @@ class PilotTests(unittest.TestCase):
                     self.assertEqual(before["next_steps"], after["next_steps"])
                     if before["automation_policy"] == "manual_only":
                         self.assertEqual(before["processing_min"], after["processing_min"])
+
+    def test_report_template_keeps_analyst_review(self):
+        p = EXAMPLE_PROCESSES["P002"]
+        result = dispatch("/api/propose", {"process": p, "selected": [{"step_id": "s3", "technology": "report_template"}]})
+        edit, = result["scenario"]["step_overrides"]
+        self.assertEqual(edit["technology"], "template_automation")
+        self.assertIn("Аналитик", edit["human_control"])
+        self.assertEqual(edit["processing_min"], 46.75)
+        self.assertEqual(result["delta"]["active_saved_per_case_min"], 8.25)
 
     def test_boundaries_and_stable_ties(self):
         for objective in ("cycle", "work"):

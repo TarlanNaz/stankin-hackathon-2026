@@ -74,6 +74,15 @@ GENAI = Approach(
     0.25,
     True,
 )
+REPORT_TEMPLATE = Approach(
+    "report_template",
+    "Подставить сверенные показатели и отклонения в повторяющиеся поля отчёта.",
+    "Если структура отчёта стабильна, шаблон убирает повторный перенос цифр. Аналитик объясняет их причины.",
+    "Смена периода, единиц или формулы может дать правдоподобное неверное число.",
+    "На нескольких отчётах сверить каждую подстановку с источником и замерить подготовку вместе с проверкой.",
+    0.15,
+    True,
+)
 ML = Approach(
     "ml",
     "Проверить модель классификации или скоринга на исторических размеченных примерах.",
@@ -85,6 +94,7 @@ ML = Approach(
 )
 
 APPROACH_BY_ACTION = {
+    "reporting": REPORT_TEMPLATE,
     **dict.fromkeys(("validation", "verification", "validate", "rule_check", "structured_validation",
                      "data_validation", "calculation", "calculate", "template", "notification", "notify",
                      "проверка_данных", "расчёт", "расчет", "уведомление"), RULES),
