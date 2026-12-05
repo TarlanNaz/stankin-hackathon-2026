@@ -62,18 +62,25 @@
       <div id="finding-list"></div>
     </section>
     <section id="compare" class="tab-panel" aria-label="Сравнение KPI" hidden>
-      <div class="section-head"><div><h2 id="scenario-name">Рабочий сценарий</h2><p class="muted" id="scenario-detail"></p></div></div>
-      <div class="actions scenario-actions">
-        <button id="reference">Применить пример To-Be</button><button id="open-scenario">Загрузить сценарий</button><button id="export">Скачать JSON</button><button id="reset">Сбросить сценарий</button>
-        <input type="file" id="scenario-file" accept=".json,application/json" hidden>
+      <div class="section-head scenario-head">
+        <div class="scenario-heading"><h2 id="scenario-name">Рабочий сценарий</h2>
+          <details class="process-info"><summary data-icon="info" aria-label="Описание сценария" title="Описание сценария"></summary><p id="scenario-detail"></p></details>
+        </div>
+        <div class="actions scenario-actions">
+          <button id="reference" data-icon="play" title="Применить контрольный сценарий организаторов">Пример To-Be</button>
+          <button id="open-scenario" data-icon="upload" title="Загрузить сценарий из JSON" aria-label="Загрузить сценарий из JSON"></button>
+          <button id="export" data-icon="download" title="Скачать сценарий в JSON">Скачать JSON</button>
+          <button id="reset" data-icon="reset" title="Сбросить сценарий" aria-label="Сбросить сценарий"></button>
+          <input type="file" id="scenario-file" accept=".json,application/json" hidden>
+        </div>
       </div>
       <div class="compare-layout">
-        <div><div class="effect" id="effect"></div>
+        <div class="comparison-sheet"><div id="effect" class="effect"></div>
+          <div class="cycle-summary"><h3>Цикл заявки</h3><div id="cycle-bars"></div></div>
           <table><caption class="sr">Показатели на единых условиях</caption><thead><tr><th>Показатель</th><th>As-Is</th><th>To-Be</th><th>Сокращение</th></tr></thead><tbody id="metrics"></tbody></table>
-          <p class="footnote">Деньги отражают стоимость высвобождаемого активного времени. Расходы на внедрение и сопровождение в расчёт не входят.</p>
+          <p class="footnote">Оценка учитывает только стоимость активной работы. Внедрение и сопровождение рассчитываются отдельно.</p>
           <section id="sensitivity" class="sensitivity" hidden>
-            <h3>Если очередь сократится меньше</h3>
-            <label for="realized">Какая доля сокращения ожидания подтвердится на пилоте?</label>
+            <label for="realized">Доля сокращения очереди на пилоте</label>
             <div class="range-control"><input type="range" id="realized" min="0" max="100" step="5" value="50"><output id="share" for="realized"></output></div>
             <p id="stress-result" aria-live="polite"></p>
           </section>
@@ -81,7 +88,7 @@
         <form class="inspector" id="context-form"><h3>Условия сравнения</h3><p class="muted" id="context-source"></p>
           <label>Заявок в месяц<input id="volume" type="number" min="1" step="1" required></label>
           <label>Ставка, ₽/ч<input id="rate" type="number" min="0" step="any" required></label>
-          <button type="submit" class="primary">Пересчитать</button><button type="button" class="text-btn" id="reset-context">Вернуть исходные условия</button>
+          <button type="submit" class="primary" data-icon="chart">Пересчитать</button><button type="button" class="text-btn" id="reset-context">Вернуть исходные условия</button>
         </form>
       </div>
     </section>

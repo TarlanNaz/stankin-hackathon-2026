@@ -24,6 +24,12 @@ async function check(page) {
   await tab("compare");
   await ui("reference").click();
   await waitText(ui("effect"), /520\s*000/);
+  await waitText(ui("cycle-bars"), "248 мин");
+  await ui("realized").focus();
+  await ui("realized").press("Home");
+  await waitText(ui("stress-result"), "287 мин");
+  await ui("realized").press("End");
+  await waitText(ui("stress-result"), "248 мин");
   await ui("volume").fill("2000");
   await ui("context-form").locator('[type="submit"]').click();
   await waitText(ui("effect"), /1\s*040\s*000/);

@@ -151,10 +151,30 @@ button.text-btn:hover:not(:disabled) { text-decoration: underline; background: t
 details { font-size: 14px } summary { cursor: pointer; color: var(--accent) }
 details p { margin: 7px 0; max-width: 80ch }
 .stage-details { margin-top: 10px }
-.scenario-actions { margin: 0 0 18px }
-.effect { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; padding: 12px 0; margin-bottom: 10px }
-.effect strong { color: var(--green); font-size: clamp(24px, 3vw, 33px); font-variant-numeric: tabular-nums }
-.effect span { font-size: 14px }
+.scenario-head, .scenario-heading { display: flex; align-items: center; gap: 9px; flex-wrap: wrap }
+.scenario-head { justify-content: space-between }
+.scenario-actions { gap: 5px; margin: 0 }
+.scenario-actions button { min-width: 37px; min-height: 36px; padding: 6px 9px }
+.effect { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line) }
+.effect strong, .effect span { display: block }
+.effect strong { color: var(--green); font-size: clamp(17px, 2.2vw, 29px); font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
+.effect.negative strong { color: #9a243e }
+.effect span { font-size: 13px; color: var(--muted) }
+.cycle-summary { display: grid; grid-template-columns: minmax(80px, .34fr) 1fr; align-items: center; gap: 14px; padding: 14px 0 }
+.cycle-summary h3 { font-size: 16px }
+.cycle-row { display: grid; grid-template-columns: 39px minmax(30px, 1fr) max-content; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums }
+.cycle-row + .cycle-row { margin-top: 5px }
+.cycle-track { display: flex; height: 7px; background: #f0eef3; border-radius: 5px; overflow: hidden }
+.cycle-track span { background: #8d8899; border-radius: inherit }
+.cycle-row + .cycle-row .cycle-track span { background: var(--work) }
+.sensitivity label { font-weight: 600 }
+#stress-result { font-variant-numeric: tabular-nums }
+@media (max-width: 540px) {
+  .scenario-actions button { min-width: 36px }
+  .cycle-summary { grid-template-columns: 1fr; gap: 6px }
+  .effect { gap: 8px }
+  .effect span { font-size: 11px }
+}
 table { border-collapse: collapse; width: 100%; font-size: 14px }
 th, td { padding: 9px 5px; border-bottom: 1px solid var(--line); text-align: right }
 th:first-child { text-align: left } thead th { color: var(--muted); font-size: 13px } tbody th { font-weight: 500 }

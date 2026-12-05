@@ -168,8 +168,27 @@ export function drawComparison(process, result) {
   const {scenario, as_is: before, to_be: after, context, delta} = result;
   $("scenario-name").textContent = scenario.name;
   $("scenario-detail").textContent = scenario.note || ("Этапов с заданными параметрами: " + scenario.step_overrides.length + " из " + process.steps.length + ".");
-  $("effect").replaceChildren(element("strong", number(delta.gross_labor_saving_rub_per_month) + " ₽/мес"),
-    element("span", "Условная валовая экономия трудозатрат"));
+  const effect = $("effect");
+  effect.replaceChildren();
+  const money = element("div");
+  money.append(element("span", "Условная экономия труда"), element("strong", number(delta.gross_labor_saving_rub_per_month) + " ₽/мес"));
+  const hours = element("div");
+  hours.append(element("span", "Высвобождаемые часы"), element("strong", number(delta.monthly_labor_hours_saved) + " ч/мес"));
+  effect.append(money, hours);
+  effect.classList.toggle("negative", delta.monthly_labor_hours_saved < 0);
+  const bars = $("cycle-bars");
+  bars.replaceChildren();
+  const longest = Math.max(1, before.cycle_minutes, after.cycle_minutes);
+  for (const [label, metrics] of [["As-Is", before], ["To-Be", after]]) {
+    const row = element("div", undefined, "cycle-row");
+    const track = element("span", undefined, "cycle-track");
+    track.setAttribute("aria-hidden", "true");
+    const fill = element("span");
+    fill.style.width = (metrics.cycle_minutes / longest * 100) + "%";
+    track.append(fill);
+    row.append(element("span", label), track, element("b", number(metrics.cycle_minutes) + " мин"));
+    bars.append(row);
+  }
   const body = $("metrics");
   body.replaceChildren();
   const metrics = [["active_minutes", "Работа, мин/заявку", "active_reduction_percent"],
@@ -184,7 +203,7 @@ export function drawComparison(process, result) {
     body.append(row);
   }
   const hasContext = Object.keys(scenario.comparison_context || {}).length > 0;
-  $("context-source").textContent = hasContext ? "Сценарные объём и ставка применены к обеим колонкам." : "Исходные объём и ставка применены к обеим колонкам.";
+  $("context-source").textContent = hasContext ? "Сценарные значения для As-Is и To-Be." : "Исходные значения для As-Is и To-Be.";
   $("volume").value = context.monthly_volume;
   $("rate").value = context.hourly_cost_rub;
   $("reset-context").disabled = !hasContext;
@@ -195,8 +214,7 @@ export function drawComparison(process, result) {
     const share = Number(slider.value);
     const cycle = upper - cut * share / 100;
     $("share").textContent = share + "%";
-    $("stress-result").textContent = "Цикл составит " + number(cycle) + " мин. Работа займёт " +
-      number(after.active_minutes) + " мин при любой доле сокращения очереди.";
+    $("stress-result").textContent = "Цикл " + number(cycle) + " мин · Работа " + number(after.active_minutes) + " мин";
   };
   slider.oninput();
 }
